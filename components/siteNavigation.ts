@@ -55,9 +55,15 @@ export function getNavigationLinks(page: SitePage) {
   );
 }
 
+/** Footer order from Figma Section 119: How it works, Venues, Features, FAQ. */
+const footerOrder = ["How it works", "For venues", "Features", "FAQ"];
+
 export function getFooterLinks(page: SitePage) {
-  return getNavigationLinks(page).map((link) => ({
-    ...link,
-    label: link.label === "For venues" ? "Venues" : link.label,
-  }));
+  return getNavigationLinks(page)
+    .slice()
+    .sort((a, b) => footerOrder.indexOf(a.label) - footerOrder.indexOf(b.label))
+    .map((link) => ({
+      ...link,
+      label: link.label === "For venues" ? "Venues" : link.label,
+    }));
 }

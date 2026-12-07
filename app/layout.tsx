@@ -3,6 +3,7 @@ import { Inter, Kanit, Krub } from "next/font/google";
 import { Suspense } from "react";
 import AnalyticsEvents from "../components/AnalyticsEvents";
 import ConsentBanner from "../components/ConsentBanner";
+import SmoothScroll from "../components/SmoothScroll";
 import "./globals.css";
 
 const inter = Inter({
@@ -21,7 +22,7 @@ const kanit = Kanit({
 const krub = Krub({
   variable: "--font-krub",
   subsets: ["latin"],
-  weight: ["400", "700"],
+  weight: ["400", "500", "600", "700"],
 });
 
 export const metadata: Metadata = {
@@ -37,10 +38,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${inter.variable} ${kanit.variable} ${krub.variable} h-full antialiased`}
     >
       <head />
-      <body className="min-h-full flex flex-col">
+      <body className="min-h-full flex flex-col" suppressHydrationWarning>
+        <SmoothScroll />
         {children}
         <Suspense fallback={null}>
           <ConsentBanner />

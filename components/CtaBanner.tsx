@@ -10,6 +10,7 @@ export default function CtaBanner() {
         <Image
           className="cta-background"
           src="/img/Frame 270.webp"
+          quality={90}
           alt=""
           fill
           sizes="(max-width: 767px) calc(100vw - 32px), 1282px"
@@ -20,7 +21,7 @@ export default function CtaBanner() {
             Ready to explore your next experience?
           </h2>
           <p className="cta-description reveal-item" data-reveal-item>
-            Open fplaces at any supported venue and
+            Open fplaces at any supported venue and{" "}
             <br />
             find your way in seconds.
           </p>

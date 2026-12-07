@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Local backups (e.g. components/HeroVideo.v6.bak.tsx) are not part of the app.
+    "**/*.bak.ts",
+    "**/*.bak.tsx",
   ]),
 ]);
 

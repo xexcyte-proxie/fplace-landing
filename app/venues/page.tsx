@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useRef, useState, type FormEvent } from "react";
 import CtaBanner from "../../components/CtaBanner";
 import SiteFooter from "../../components/SiteFooter";
+import ScrollReveal from "../../components/ScrollReveal";
 import SiteNavbar from "../../components/SiteNavbar";
 import { trackEvent } from "../../lib/analytics";
 import { validateContact, type ContactField, type FieldErrors } from "../../lib/validation";
@@ -27,7 +28,7 @@ const venueTypes: VenueType[] = [
     title: "Airports",
     description:
       "Guide travelers from check-in to gate in their own language, even when the terminal is overcrowded",
-    image: "airport.png",
+    image: "airport.webp",
     alt: "Travelers in an airport terminal",
   },
   {
@@ -55,7 +56,7 @@ const venueTypes: VenueType[] = [
     title: "Hospitals",
     description:
       "Guide patients and visitors straight to the right ward or department, even in an unfamiliar hospital",
-    image: "hospitals.png",
+    image: "hospitals.webp",
     alt: "Visitors inside a hospital",
   },
   {
@@ -69,7 +70,7 @@ const venueTypes: VenueType[] = [
     title: "Convention centers",
     description:
       "Guide attendees straight to a specific booth or hall instead of wandering a massive show floor",
-    image: "covention-centres.png",
+    image: "convention-centres.webp",
     alt: "Exhibition floor at a convention center",
   },
 ];
@@ -406,7 +407,7 @@ export default function VenuesPage() {
         <div className="vn-hero-inner">
           <div className="vn-hero-copy vn-reveal">
             <h1 id="vn-hero-title">
-              Help every visitor move through your{" "}
+              Help every <strong>visitor</strong> move through your{" "}
               <strong>venue</strong> with <strong>ease</strong>
             </h1>
             <p>
@@ -430,6 +431,7 @@ export default function VenuesPage() {
           <div className="vn-hero-photo vn-reveal">
             <Image
               src="/img/Venue.webp"
+              quality={90}
               alt="Venue manager using a tablet in a stadium"
               width={1200}
               height={800}
@@ -465,6 +467,7 @@ export default function VenuesPage() {
                 <div className="vn-type-photo">
                   <Image
                     src={`/img/${encodeURIComponent(venue.image)}`}
+                    quality={90}
                     alt={venue.alt}
                     width={800}
                     height={500}
@@ -568,6 +571,8 @@ export default function VenuesPage() {
 
       <CtaBanner />
       <SiteFooter page="venues" />
+      {/* last in the page, so its effect runs after this page has hydrated */}
+      <ScrollReveal />
     </main>
   );
 }

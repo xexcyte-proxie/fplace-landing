@@ -12,6 +12,8 @@
 
 # testing
 /coverage
+/test-results/
+/playwright-report/
 
 # next.js
 /.next/
@@ -31,7 +33,9 @@ yarn-error.log*
 .pnpm-debug.log*
 
 # env files (can opt-in for committing if needed)
+
 .env*
+!.env.example
 
 # vercel
 .vercel
@@ -41,3 +45,24 @@ yarn-error.log*
 next-env.d.ts
 # AGENTS.md
 .AGENTS.md
+# mascot cursor reference (local analysis only)
+docs/mascot-reference/*.mp4
+docs/mascot-reference/analysis/
+docs/mascot-reference/prototype/frames/
+docs/mascot-reference/poses/
+# mascot source clips and design references (local only; the site ships only what it plays)
+docs/mascot-reference/source-clips/
+docs/mascot-reference/*.png
+docs/mascot-reference/*.mp4.mp4
+# local snapshot archives (may contain env files): never commit
+*.tgz
+
+# local IDE and AI tool configuration (stays on disk, never committed)
+.vscode/
+.idea/
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+# logs and local backups
+*.log
+/backups/

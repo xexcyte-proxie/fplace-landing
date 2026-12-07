@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { Fragment, useState } from "react";
 import SiteFooter from "../../components/SiteFooter";
+import ScrollReveal from "../../components/ScrollReveal";
 import SiteNavbar from "../../components/SiteNavbar";
 import { trackEvent } from "../../lib/analytics";
 
@@ -124,8 +125,7 @@ export default function FaqPage() {
   const [openFaqId, setOpenFaqId] = useState<string | null>(null);
 
   return (
-    <main className="faq-page">
-      <div className="vn-nav-band">
+    <main className="faq-page">      <div className="vn-nav-band">
         <SiteNavbar page="faq" />
       </div>
 
@@ -134,6 +134,7 @@ export default function FaqPage() {
         <Image
           className="faq-hero-image"
           src="/img/faq-hero.webp"
+          quality={90}
           alt=""
           fill
           priority
@@ -179,9 +180,7 @@ export default function FaqPage() {
                         setOpenFaqId(isOpen ? null : faq.id);
                       }}
                     >
-                      <span>
-                        {index + 1}. {faq.question}
-                      </span>
+                      <span>{faq.question}</span>
                       <Image
                         className="faq-icon"
                         src="/icons/faqs%20add.svg"
@@ -212,6 +211,8 @@ export default function FaqPage() {
       </section>
 
       <SiteFooter page="faq" />
+      {/* last in the page, so its effect runs after this page has hydrated */}
+      <ScrollReveal />
     </main>
   );
 }

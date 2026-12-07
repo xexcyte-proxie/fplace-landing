@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import CtaBanner from "../../components/CtaBanner";
-import FeaturesScrollReveal from "../../components/FeaturesScrollReveal";
 import SiteFooter from "../../components/SiteFooter";
+import ScrollReveal from "../../components/ScrollReveal";
 import SiteNavbar from "../../components/SiteNavbar";
 import TrackedCtaLink from "../../components/TrackedCtaLink";
 
@@ -50,9 +50,7 @@ const features = [
 
 export default function FeaturesPage() {
   return (
-    <main className="fe-page">
-      <FeaturesScrollReveal />
-      <div className="fe-nav-band">
+    <main className="fe-page">      <div className="fe-nav-band">
         <SiteNavbar page="features" />
       </div>
 
@@ -84,6 +82,7 @@ export default function FeaturesPage() {
             <Image
               className="reveal-image reveal-item"
               src="/img/features.webp"
+              quality={90}
               alt="A traveler following AR directions on a phone in a busy airport concourse"
               width={1096}
               height={710}
@@ -133,6 +132,8 @@ export default function FeaturesPage() {
 
       <CtaBanner />
       <SiteFooter page="features" />
+      {/* last in the page, so its effect runs after this page has hydrated */}
+      <ScrollReveal />
     </main>
   );
 }
