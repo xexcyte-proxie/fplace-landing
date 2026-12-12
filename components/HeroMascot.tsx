@@ -22,6 +22,7 @@ import {
 } from "./heroScenes";
 import { ENTRANCE_LEFT_PROFILE, ENTRANCE_PROFILE_STEP } from "./heroMascotProfile";
 import { createLiveMascot, liveMascotSupported, type LiveMascot } from "./heroMascotLive";
+import { createLean, type Lean } from "./heroMascotLean";
 import { createTurnMascot, type TurnMascot } from "./heroMascotTurn";
 import { CLAIMED, COPY_OPEN_ATTRIBUTE, INTRO_ATTRIBUTE, isWebKitOnly, markHeroIntroDone } from "../lib/heroIntro";
 
@@ -38,9 +39,9 @@ import { CLAIMED, COPY_OPEN_ATTRIBUTE, INTRO_ATTRIBUTE, isWebKitOnly, markHeroIn
  *   LIVE      after the entrance (heroMascotLive.ts, one canvas): he reads his phone (stacked-alpha
  *             H.264 + WebGL); from time to time a light-hearted update makes him like it (his finger
  *             taps the screen) and laugh, and he types and publishes an update of his own (typing
- *             indicator and teal post on his thumbs), then likes the latest update and laughs. Mouse only: the cursor turns his HEAD left, front
- *             or right (horizontal only; body still), with natural blinks; he goes back to his phone
- *             when the visitor stops interacting. The laugh is never interrupted.
+ *             indicator and teal post on his thumbs), then likes the latest update and laughs. Mouse only: the cursor leans him a few degrees towards it while
+ *             he reads (heroMascotLean.ts); he eases back upright when the visitor leaves his side.
+ *             The laugh is never interrupted.
  *             Updates arrive on a reading clock that only runs while he reads, so the character and
  *             the interface pause and resume together (off screen, hidden tab, while he looks at you).
  *   Exactly one mascot layer is visible; the next one takes over on its first presented frame.
@@ -182,7 +183,8 @@ export default function HeroMascot() {
 
     /* ---- playback follows visibility --------------------------------------------------------- */
     let live: LiveMascot | null = null;
-    let turn: TurnMascot | null = null; // cursor body turn (mouse only), created after the entrance
+    let lean: Lean | null = null; // small lean when the cursor is over him or to his right (mouse only)
+    let turn: TurnMascot | null = null; // whole-body follow when the cursor is to his left (mouse only)
     let programRunning = false;
     let rafId = 0;
     const active = () => inView && !document.hidden;
@@ -500,7 +502,7 @@ export default function HeroMascot() {
        * effects (map pings, crowd, notifications) attach. */
       const PROGRAM = ["update", "post", "funny"] as const;
       const READ_GAP = CLIP.idle.duration * 1000; // ms of reading between steps
-      const LAUGH = { like: CLIP.laugh.like * 1000, others: 5600, end: CLIP.laugh.duration * 1000 };
+      const LAUGH = { like: CLIP.laugh.like * 1000, others: 7700, end: CLIP.laugh.duration * 1000 };
       let readMs = 0;
       let nextRead = CLIP.idle.reads * 1000; // the first update arrives after 2 s of reading
       let progStep = 0;
@@ -529,13 +531,15 @@ export default function HeroMascot() {
         const dt = Math.min(100, Math.max(0, now - lastTick));
         lastTick = now;
         if (frozen || reduced.matches) return;
+        lean?.tick(now);
         turn?.tick(now);
         let reading: boolean;
         if (live) {
           live.tick(now);
           if (!live) return; // it failed during this tick (fallback already applied)
-          reading = live.isReading();
-          setActivity(live.activity());
+          const turned = turn?.engaged() ?? false;
+          reading = live.isReading() || turned; // the updates keep arriving while he follows the cursor
+          setActivity(turned ? "turning" : live.activity());
         } else {
           if (virtualLaugh !== null) {
             const was = virtualLaugh;
@@ -550,8 +554,12 @@ export default function HeroMascot() {
         if (!reading) return;
         readMs += dt;
         if (readMs >= nextRead) {
-          nextRead = readMs + READ_GAP;
-          runStep();
+          if (turn?.engaged() && PROGRAM[progStep % PROGRAM.length] !== "update") {
+            turn.returnNow(); // a gesture is due: he eases back to the phone first, then it plays
+          } else {
+            nextRead = readMs + READ_GAP;
+            runStep();
+          }
         }
       };
       const loop = (now: number) => {
@@ -571,7 +579,8 @@ export default function HeroMascot() {
         // video, WebGL or autoplay failure: the poster (his pose when reading) and the paced clock
         live?.destroy();
         live = null;
-        turn?.release();
+        lean?.reset();
+        turn?.reset();
         if (typing) publish(); // he was typing when the video failed: the update is still sent
         mode = "timer";
         delete stage.dataset.tracking;
@@ -579,7 +588,7 @@ export default function HeroMascot() {
       };
       const ensureLive = () => {
         if (live || disposed || mode === "timer" || mode === "static" || !liveOk || reduced.matches) return;
-        const tracking = false; // the cursor now turns his whole body (heroMascotTurn.ts); no head sprites
+        const tracking = false; // no head sprites: the cursor leans him (heroMascotLean.ts)
         live = createLiveMascot({
           canvas,
           host: walker,
@@ -625,7 +634,8 @@ export default function HeroMascot() {
         frozen = true;
         live?.destroy();
         live = null;
-        turn?.release();
+        lean?.reset();
+        turn?.reset();
         setVisible(el.poster);
       };
       const onReducedLater = () => {
@@ -634,10 +644,10 @@ export default function HeroMascot() {
       reduced.addEventListener("change", onReducedLater);
       cleanups.push(() => reduced.removeEventListener("change", onReducedLater));
 
-      /* ================= after the entrance: head tracking, hover preview, gentle parallax ======
-       * Mouse only. The cursor's horizontal position relative to his head picks where his head
-       * looks (left / front / right, with hysteresis and a short debounce in the engine); nothing
-       * else about him follows the cursor. The updates drift a few pixels with the pointer. */
+      /* ================= after the entrance: cursor lean, hover preview, gentle parallax ======
+       * Mouse only. While he reads, he leans a few degrees towards the cursor (heroMascotLean.ts, a
+       * transform on the live canvas: no second picture, no swap). The updates drift a few pixels
+       * with the pointer. */
       const startInteractions = () => {
         if (!finePointer.matches || reduced.matches || disposed) return;
         stage.classList.add("is-interactive");
@@ -648,13 +658,15 @@ export default function HeroMascot() {
           frame = 0;
           pointer = { x: px, y: py };
         };
+        lean = createLean(canvas);
+        cleanups.push(() => lean?.reset());
         turn = createTurnMascot({
           canvas: turnCanvas,
           onStatus: (st) => {
             stage.dataset.turn = st;
           },
           onShow: (on) => {
-            // instant swap: exactly one of the two canvases is visible, and the live clips rest while he turns
+            // instant swap: exactly one of the two canvases is visible; the live clips rest while he follows the cursor
             turnCanvas.classList.toggle("is-visible", on);
             if (live) {
               canvas.classList.toggle("is-visible", !on);
@@ -664,30 +676,40 @@ export default function HeroMascot() {
         });
         turn.load();
         cleanups.push(() => turn?.destroy());
-        on(hero, "pointermove", ((e: PointerEvent) => {
+        // on the window, so nothing that sits over the hero (a layer, a card) can swallow the movement
+        on(window, "pointermove", ((e: PointerEvent) => {
           if (e.pointerType !== "mouse" && e.pointerType !== "pen") return;
           const w = walker.getBoundingClientRect();
-          // only his side of the hero: him and a margin of about half his width on each side
-          const onHisSide = w.width > 0 && e.clientX > w.left - 0.5 * w.width && e.clientX < w.right + 0.5 * w.width && e.clientY > w.top - 0.15 * w.height && e.clientY < w.bottom + 0.15 * w.height;
-          if (turn && live && !onHisSide) turn.pointerLeave(e.timeStamp);
-          if (turn && live && onHisSide) {
-            const dx = (e.clientX - (w.left + 0.52 * w.width)) / (w.width * 0.45); // a full profile about half his width away; over him = front
-            turn.pointer(dx, e.timeStamp);
-            // clearly off to one side of him, while he is reading (never during the laugh or typing)
-            if (!turn.engaged() && turn.ready()) {
-              const act = live.activity();
-              // while he reads or walks back to the phone; never during the laugh or the typing
-              if (act === "phone" || act === "turning") turn.engage(e.timeStamp);
-              else stage.dataset.turnWhy = `activity:${act}`;
+          // only his side of the hero: him, about one and a quarter body widths to his left (the headline side), one to his right
+          const feet = w.left + 0.6 * w.width;
+          const onHisSide = w.width > 0 && e.clientX > feet - 1.25 * w.width && e.clientX < feet + w.width && e.clientY > w.top - 0.3 * w.height && e.clientY < w.bottom + 0.3 * w.height;
+          if (live && onHisSide) {
+            const d = (feet - e.clientX) / (1.1 * w.width); // 0 over him .. 1 as far left as he turns
+            if (d > 0) {
+              lean?.leave();
+              turn?.pointer(d, e.timeStamp);
+              // the whole body follows, from the phone (never during the laugh or the typing)
+              if (turn && !turn.engaged() && turn.ready() && d > 0.15) {
+                const act = live.activity();
+                if (act === "phone" || act === "turning") turn.engage(e.timeStamp);
+                else stage.dataset.turnWhy = `activity:${act}`;
+              }
+            } else {
+              turn?.pointer(0, e.timeStamp);
+              lean?.pointer(-d, e.timeStamp); // a small lean towards a cursor on his right
             }
+          } else {
+            lean?.leave();
+            turn?.leave(e.timeStamp);
           }
           const r = hero.getBoundingClientRect();
           px = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1));
           py = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height) * 2 - 1));
           if (!frame) frame = window.requestAnimationFrame(apply);
         }) as EventListener);
-        on(hero, "pointerleave", (ev) => {
-          turn?.pointerLeave((ev as PointerEvent).timeStamp);
+        on(hero, "pointerleave", () => {
+          lean?.leave();
+          turn?.leave(performance.now());
           px = 0;
           py = 0;
           if (!frame) frame = window.requestAnimationFrame(apply);
@@ -1176,8 +1198,8 @@ export default function HeroMascot() {
         <video ref={entranceRef} {...videoProps} data-entrance="" suppressHydrationWarning />
         {/* after the entrance: reading, liking, laughing and head tracking (heroMascotLive.ts) */}
         <canvas ref={canvasRef} className="hero-stage__video hero-stage__canvas" width={600} height={720} />
-        {/* the cursor turns his whole body (heroMascotTurn.ts): same walker, drawn at the idle's size */}
-        <canvas ref={turnRef} className="hero-stage__turn" width={780} height={704} aria-hidden="true" />
+        {/* the cursor makes his whole body follow it (heroMascotTurn.ts): same walker, same size as the idle */}
+        <canvas ref={turnRef} className="hero-stage__turn" width={600} height={683} aria-hidden="true" />
         <span className="hero-stage__preview">{HERO_DESTINATION.preview}</span>
       </div>
       <span className="hero-stage__hit" />

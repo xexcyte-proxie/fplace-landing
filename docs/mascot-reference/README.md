@@ -18,7 +18,7 @@ side would flip).
 | `public/video/mascot/mascot-phone.mp4` / `-reverse.mp4` | live: reading (stacked-alpha H.264, P24-P95, forward / reversed) | 0.9 + 1.0 MB |
 | `public/video/mascot/mascot-laugh-stacked.mp4` | live: likes (finger tap, 1.08 s) and laughs; loaded at the first laugh | 2.0 MB |
 | `public/video/mascot/mascot-typing-stacked.mp4` | live: types and publishes (typing-clean, sharpened); loaded at the first post | 1.6 MB |
-| `public/img/mascot/mascot-turn.{pack,json}` | live, mouse only: 45-frame whole-body turn (right profile, front, left profile) scrubbed by cursor x; see `TURN-SCRUB-SPEC.md` | 1.6 MB |
+| (none) | the cursor leans the live canvas a few degrees (components/heroMascotLean.ts); the earlier turn pack and head packs were removed (ghosting and a pose jump at the swap) |
 | `public/img/mascot/mascot-poster.webp` | the composed scene, reduced motion, every fallback | 43 KB |
 
 Everything else (the idle / laugh / scroll / typing / tap WebM clips, originals, arrival, journey)
@@ -28,9 +28,7 @@ media was made) stays in `docs/mascot-reference/prototype/` (its frames are git-
 
 ### After the entrance: the live mascot (components/heroMascotLive.ts)
 One canvas. Reading and laughing are stacked-alpha H.264 (colour on top, alpha below) composited by
-WebGL; the cursor (mouse only) turns only his HEAD left / front / right (horizontal, hysteresis
-0.32/0.22 of his frame width, 80 ms debounce) on the still, breathing idle body, with natural blinks
-while he holds a look; back to the phone 1.5 s after the cursor leaves, or 9 s after it stops.
+WebGL; the cursor (mouse only) leans the whole canvas a few degrees towards it while he reads (heroMascotLean.ts: a soft spring, no second picture, nothing to swap).
 Head and video meet on the real frame P24 (no seam); the entrance's last frame equals P95, where the
 live mascot starts. The laugh is never interrupted. Updates arrive on a reading clock (every 4 s
 of reading, in a cycle: update; post = he types (teal typing indicator as his thumbs start),

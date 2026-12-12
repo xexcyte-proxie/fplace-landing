@@ -1,44 +1,41 @@
 /**
- * Cursor body turn (mouse only): after the entrance, while he reads, the cursor turns his WHOLE BODY
- * from a full right profile, through the front, to a full left profile (docs/mascot-reference/
- * TURN-SCRUB-SPEC.md). One continuous take (Flow), 45 transparent frames, keyed, despilled and aligned to
- * the idle's foot line and size. Frame 0 = facing screen-right, 22 = front, 44 = facing screen-left.
- * He is never mirrored.
+ * Cursor follow (mouse only): after the entrance, while he reads, his WHOLE BODY follows the cursor when it is
+ * to his left (the headline side): from his own idle pose, through the front, to a three-quarter left view,
+ * with the phone in both paws the whole way (one continuous Flow take, keyed, aligned to the idle's height and
+ * foot line, 45 transparent frames). Frame 0 IS his idle pose (the first frames blend into the take), so the
+ * swap from the live canvas is a handover, not a jump. When the cursor stops, leaves or comes back over him,
+ * he eases back to frame 0 and the live clips take over again. He is never mirrored.
  *
- * Its own canvas, a sibling of the live canvas: exactly one of the two is visible (instant swap, never a
- * fade). The controller owns the clock (tick from its animation loop). This module decodes the frames,
- * follows the cursor with a critically damped spring and draws the nearest frame.
+ * Its own canvas, a sibling of the live canvas: exactly one of the two is visible (instant swap, no fade).
+ * The controller owns the clock (tick from its animation loop).
  */
 const PACK = "/img/mascot/mascot-turn.pack";
 const META = "/img/mascot/mascot-turn.json";
 
 export const TURN_FRAMES = 45;
-export const TURN_FRONT = 22;
-const ENGAGE_FRAME = 10;
-const OMEGA = 22; // spring: settles in about 0.12 s
-const STILL_RELEASE = 6000; // cursor resting this long: back to the phone
-const LEAVE_RELEASE = 350; // cursor gone this long: back to the phone
-const OMEGA_BACK = 9; // the way back to the phone is slower and softer than following the cursor
+const LAST = TURN_FRAMES - 1;
+const OMEGA_FOLLOW = 16; // following the cursor: settles in about 0.15 s
+const OMEGA_BACK = 7; // easing back to the phone: slower and softer
+const STILL_RETURN = 1500; // cursor resting this long: back to the phone
+const LEAVE_RETURN = 300; // cursor gone this long: back to the phone
 
-type Meta = {
-  frames: number;
-  width: number;
-  height: number;
-  offsets: number[];
-  scaleToMatchIdle: number;
-};
+type Meta = { frames: number; width: number; height: number; offsets: number[] };
 
 export type TurnMascot = {
   /** start downloading and decoding (call once, after the entrance, mouse only) */
   load: () => void;
   ready: () => boolean;
   engaged: () => boolean;
-  /** cursor position relative to him: -1 (far left of him) .. 1 (far right), in his frame widths */
-  pointer: (dx: number, now: number) => void;
-  pointerLeave: (now: number) => void;
-  /** show the front frame and start following the cursor */
+  /** how far the cursor is to his left: 0 (over him or to his right) .. 1 (as far left as he turns) */
+  pointer: (d: number, now: number) => void;
+  /** the cursor is away from his side */
+  leave: (now: number) => void;
+  /** take over from the live canvas at his idle pose */
   engage: (now: number) => void;
-  release: () => void;
+  /** ease back to the phone now (a gesture is due) */
+  returnNow: () => void;
+  /** back to the live canvas at once (fallback, reduced motion) */
+  reset: () => void;
   tick: (now: number) => void;
   destroy: () => void;
 };
@@ -47,7 +44,7 @@ export function createTurnMascot(opts: {
   canvas: HTMLCanvasElement;
   /** the swap: true = show this canvas (and hide the live one), false = the reverse */
   onShow: (on: boolean) => void;
-  /** where the load stands: loading | ready | failed:<why> (shown as data-turn on the stage, for checking in DevTools) */
+  /** load / interaction status for DevTools (data-turn on the stage) */
   onStatus?: (s: string) => void;
 }): TurnMascot {
   const { canvas, onShow, onStatus } = opts;
@@ -58,15 +55,15 @@ export function createTurnMascot(opts: {
   let started = false;
   let isReady = false;
   let isEngaged = false;
-  let pos = TURN_FRONT;
+  let homing = false; // easing back to frame 0
+  let pos = 0;
   let vel = 0;
-  let target = TURN_FRONT;
+  let target = 0;
   let shown = -1;
   let lastNow = 0;
   let lastMove = 0;
   let leftAt = 0;
   let inside = true;
-  let returning = false; // easing back to the phone pose, then the live clip takes over
 
   const draw = (k: number) => {
     const bm = bitmaps[k];
@@ -75,97 +72,88 @@ export function createTurnMascot(opts: {
     ctx.drawImage(bm, 0, 0, canvas.width, canvas.height);
     shown = k;
   };
-
-  const load = () => {
-    if (started || destroyed || !ctx) return;
-    started = true;
-    onStatus?.("loading");
-    (async () => {
-      try {
-        const [mr, pr] = await Promise.all([
-          fetch(META, { signal: abort.signal, cache: "no-cache" }),
-          fetch(PACK, { signal: abort.signal, cache: "no-cache" }),
-        ]);
-        if (!mr.ok || !pr.ok) return onStatus?.(`failed:http ${mr.status}/${pr.status}`);
-        const meta = (await mr.json()) as Meta;
-        const buf = await pr.arrayBuffer();
-        const off = meta.offsets;
-        if (meta.frames !== TURN_FRAMES || buf.byteLength !== off[off.length - 1]) return onStatus?.("failed:pack and json do not match");
-        // the canvas is the frame at the size it is drawn on the stage (idle height): sharp, no re-scaling per frame
-        const w = Math.round(meta.width * meta.scaleToMatchIdle);
-        const h = Math.round(meta.height * meta.scaleToMatchIdle);
-        canvas.width = w;
-        canvas.height = h;
-        for (let i = 0; i < meta.frames; i += 1) {
-          const bm = await createImageBitmap(new Blob([buf.slice(off[i], off[i + 1])], { type: "image/webp" }), {
-            resizeWidth: w,
-            resizeHeight: h,
-            resizeQuality: "high",
-          });
-          if (destroyed) return bm.close();
-          bitmaps.push(bm);
-        }
-        isReady = true;
-        onStatus?.("ready");
-      } catch (e) {
-        /* no turn: the live mascot simply keeps reading */
-        onStatus?.(`failed:${e instanceof Error ? e.message : "error"}`);
-      }
-    })();
+  const stop = () => {
+    isEngaged = false;
+    homing = false;
+    target = 0;
+    vel = 0;
+    onShow(false);
   };
 
-  const clampDx = (dx: number) => Math.max(-1, Math.min(1, dx));
   return {
-    load,
+    load: () => {
+      if (started || destroyed || !ctx) return;
+      started = true;
+      onStatus?.("loading");
+      (async () => {
+        try {
+          const [mr, pr] = await Promise.all([
+            fetch(META, { signal: abort.signal, cache: "no-cache" }),
+            fetch(PACK, { signal: abort.signal, cache: "no-cache" }),
+          ]);
+          if (!mr.ok || !pr.ok) return onStatus?.(`failed:http ${mr.status}/${pr.status}`);
+          const meta = (await mr.json()) as Meta;
+          const buf = await pr.arrayBuffer();
+          const off = meta.offsets;
+          if (meta.frames !== TURN_FRAMES || buf.byteLength < off[off.length - 1]) return onStatus?.("failed:pack and json do not match");
+          canvas.width = meta.width;
+          canvas.height = meta.height;
+          for (let i = 0; i < meta.frames; i += 1) {
+            const bm = await createImageBitmap(new Blob([buf.slice(off[i], off[i + 1])], { type: "image/webp" }));
+            if (destroyed) return bm.close();
+            bitmaps.push(bm);
+          }
+          isReady = true;
+          onStatus?.("ready");
+        } catch (e) {
+          /* no turn: the live mascot simply keeps reading */
+          onStatus?.(`failed:${e instanceof Error ? e.message : "error"}`);
+        }
+      })();
+    },
     ready: () => isReady,
     engaged: () => isEngaged,
-    pointer: (dx, now) => {
+    pointer: (d, now) => {
       inside = true;
-      returning = false;
       lastMove = now;
-      // cursor right of him: facing right (frame 0); left of him: facing left (frame 44)
-      target = TURN_FRONT - clampDx(dx) * TURN_FRONT;
+      target = Math.max(0, Math.min(1, d)) * LAST;
+      if (d > 0.02) homing = false;
     },
-    pointerLeave: (now) => {
+    leave: (now) => {
       if (inside) leftAt = now;
       inside = false;
     },
     engage: (now) => {
       if (!isReady || isEngaged || destroyed) return;
       isEngaged = true;
-      returning = false;
-      pos = ENGAGE_FRAME; // starts near his idle pose (three-quarters to the right), then follows the cursor
+      homing = false;
+      pos = 0;
       vel = 0;
       shown = -1;
       lastNow = now;
       lastMove = now;
-      draw(ENGAGE_FRAME);
+      draw(0);
       onShow(true);
     },
-    release: () => {
-      if (!isEngaged) return;
-      isEngaged = false;
-      returning = false;
-      target = TURN_FRONT;
-      onShow(false);
+    returnNow: () => {
+      if (isEngaged) homing = true;
+    },
+    reset: () => {
+      if (isEngaged) stop();
     },
     tick: (now) => {
       if (!isEngaged || destroyed) return;
       const dt = Math.min(0.05, Math.max(0, (now - lastNow) / 1000));
       lastNow = now;
-      if (!returning && ((!inside && now - leftAt > LEAVE_RELEASE) || now - lastMove > STILL_RELEASE)) returning = true;
-      const w = returning ? OMEGA_BACK : OMEGA;
-      if (returning) target = ENGAGE_FRAME;
-      const a = w * w * (target - pos) - 2 * w * vel;
-      vel += a * dt;
+      if (!homing && ((!inside && now - leftAt > LEAVE_RETURN) || now - lastMove > STILL_RETURN)) homing = true;
+      const goingHome = homing || target === 0;
+      const goal = homing ? 0 : target;
+      const w = goingHome ? OMEGA_BACK : OMEGA_FOLLOW;
+      vel += (w * w * (goal - pos) - 2 * w * vel) * dt;
       pos += vel * dt;
-      draw(Math.round(Math.min(TURN_FRAMES - 1, Math.max(0, pos))));
-      // arrived back at the phone pose (the frame closest to his idle): the live clip takes over
-      if (returning && Math.abs(pos - ENGAGE_FRAME) < 0.6 && Math.abs(vel) < 2) {
-        isEngaged = false;
-        returning = false;
-        onShow(false);
-      }
+      draw(Math.round(Math.min(LAST, Math.max(0, pos))));
+      // home again: the live canvas takes over at his idle pose
+      if (goingHome && pos < 0.45 && Math.abs(vel) < 2) stop();
     },
     destroy: () => {
       destroyed = true;

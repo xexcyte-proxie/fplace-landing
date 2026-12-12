@@ -49,10 +49,10 @@ export const PHONE_VIDEO = {
   width: 600,
   height: 720,
   gap: 16,
-  frames: { Pf: 72, Pr: 72, X: 158, T: 161 },
-  /** T frames: his thumbs start typing (0.45 s) and stop (6.25 s; the clip types forward, then the
-   *  same typing reversed back to the idle pose) */
-  typing: { start: 11, publish: 150 },
+  frames: { Pf: 72, Pr: 72, X: 210, T: 210 },
+  /** T frames: he starts typing (1.5 s) and taps send (4.6 s), then smiles and settles back to the
+   *  idle pose (one 8.75 s green-screen take, bridged to the idle at both ends) */
+  typing: { start: 36, publish: 114 },
   /** Pf frame where he reads (P50): the phone loop ping-pongs between this and the last frame */
   readingStart: 26,
   src: {

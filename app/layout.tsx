@@ -1,9 +1,11 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter, Kanit, Krub } from "next/font/google";
 import { Suspense } from "react";
 import AnalyticsEvents from "../components/AnalyticsEvents";
 import ConsentBanner from "../components/ConsentBanner";
 import SmoothScroll from "../components/SmoothScroll";
+import { OG_IMAGE } from "../lib/seo";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "../lib/site";
 import "./globals.css";
 
 const inter = Inter({
@@ -26,12 +28,36 @@ const krub = Krub({
 });
 
 export const metadata: Metadata = {
-  title: "fplaces — Find places, find people, find your way",
-  description:
-    "Navigate, discover, and share your way through any venue with fplaces.",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: "fplaces — Find places, find people, find your way",
+    template: "%s | fplaces",
+  },
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    siteName: SITE_NAME,
+    title: "fplaces — Find places, find people, find your way",
+    description: SITE_DESCRIPTION,
+    url: "/",
+    images: [OG_IMAGE],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "fplaces — Find places, find people, find your way",
+    description: SITE_DESCRIPTION,
+    images: [OG_IMAGE.url],
+  },
   icons: {
     icon: "/img/fplaces-icon.png",
+    apple: "/img/apple-touch-icon.png",
   },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#e07a33",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

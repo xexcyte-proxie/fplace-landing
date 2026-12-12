@@ -5,12 +5,13 @@ import SiteFooter from "../../components/SiteFooter";
 import ScrollReveal from "../../components/ScrollReveal";
 import SiteNavbar from "../../components/SiteNavbar";
 import TrackedCtaLink from "../../components/TrackedCtaLink";
+import { pageMetadata } from "../../lib/seo";
 
-export const metadata: Metadata = {
-  title: "Features | fplaces",
-  description:
-    "Find your way through large venues with real-time guidance, indoor maps, and live updates.",
-};
+export const metadata: Metadata = pageMetadata(
+  "Features",
+  "Find your way through large venues with real-time guidance, indoor maps, and live updates.",
+  "/features",
+);
 
 const features = [
   {

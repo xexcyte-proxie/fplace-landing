@@ -25,8 +25,8 @@ export type LiveEvent =
   | "like" // his finger touches the screen (laugh 1.08 s)
   | "others-like" // laugh 5.6 s
   | "laugh-end"
-  | "typing-start" // his thumbs start typing (typing clip 0.45 s)
-  | "publish" // his thumbs stop: the update is sent (typing clip 6.25 s)
+  | "typing-start" // his thumbs start typing (typing clip 0.5 s)
+  | "publish" // his thumbs stop: the update is sent (typing clip 5.25 s)
   | "tracking-ready" // head sprites downloaded: cursor tracking available
   | "error"; // video or WebGL failure: the controller falls back to the poster
 
@@ -527,7 +527,9 @@ export function createLiveMascot(opts: {
       // mirrored frame and he finishes from there: no cut, and he turns to them seconds sooner. If
       // his thumbs had not started yet, nothing is published.
       const mid = (VM.frames.T - 1) / 2;
-      if (target !== "phone" && !typingCut && f < mid - 2) {
+      // the current typing take is one continuous action (read, type, send, smile), not a mirrored clip, so the mirror cut stays off
+      const TYPING_PALINDROME = false;
+      if (TYPING_PALINDROME && target !== "phone" && !typingCut && f < mid - 2) {
         typingCut = true;
         if (!typingSent) publishSent = true;
         v.pause();

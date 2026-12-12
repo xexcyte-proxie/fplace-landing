@@ -123,9 +123,9 @@ export const COPY_BY_MS = 3000;
 export const CLIP = {
   idle: { reads: 2.0, duration: 4.0 }, // looks up 0.5-1.75, back on the phone (reading) by 2.0
   scroll: { swipe: 1.25, scrolling: 3.1, duration: 5.21 },
-  typing: { typingStart: 0.45, publish: 2.95, settled: 3.25, duration: 6.71 },
+  typing: { typingStart: 1.5, publish: 4.75, settled: 6.7, duration: 8.75 },
   tap: { tap: 4.45, duration: 9.125 },
-  laugh: { like: 1.08, laugh: 2.75, duration: 6.58 }, // finger on the screen 1.0-1.17 s
+  laugh: { like: 4.2, laugh: 4.75, duration: 8.75 }, // scrolls 1-3 s, finger on the screen ~4.1-4.3 s, laughs 4.75-6.9 s
 } as const;
 
 /** Where he is inside the 600x720 frame (fractions of frame width / height). */
