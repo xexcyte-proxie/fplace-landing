@@ -8728,3 +8728,368 @@ html.lenis-on [data-lenis-prevent] {
     will-change: transform;
   }
 }
+
+/* HERO TURN WHILE TYPING OR LAUGHING */
+/* When he is called away mid typing or laugh the live canvas and the turn canvas cross-dissolve for a moment (opacity only). */
+.home-hero .hero-stage[data-dissolve] .hero-stage__turn,
+.home-hero .hero-stage[data-dissolve] .hero-stage__canvas {
+  transition: opacity 220ms linear;
+}
+
+/* VENUES DROP-IN */
+/* NavigateVenuesMotion.tsx: the cards drop in from the section's top edge (clipped here), each landing pulses a ring. */
+.navigate {
+  overflow: clip;
+}
+
+.navigate__icon {
+  position: relative;
+}
+
+.navigate__ring {
+  position: absolute;
+  inset: 0;
+  border: 2px solid #e07a33;
+  border-radius: 10px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (min-width: 1025px) {
+  .navigate__card {
+    will-change: transform;
+  }
+}
+
+/* HERO MASCOT BIGGER */
+/* Requested: the mascot a little larger (about 8%) at every size. Same formulas as the hero section, scaled. */
+.home-hero {
+  --m-vis: clamp(248px, 84cqw, 378px);
+}
+
+@media (min-width: 600px) {
+  .home-hero {
+    --m-vis: clamp(346px, 52cqw, 454px);
+  }
+}
+
+@media (min-width: 1024px) {
+  .home-hero {
+    --m-vis: clamp(367px, min(1.03 * var(--m-free), 0.65 * var(--m-free) + 184px, 1.62 * var(--avail)), 670px);
+  }
+}
+
+/* VENUES PIN STORY */
+/* NavigateVenuesMotion.tsx: the pin, the dotted route, the lit state of a card, the word-mask heading, the grid. */
+.navigate {
+  position: relative;
+}
+
+.navigate__inner {
+  position: relative;
+}
+
+.navigate__card {
+  position: relative;
+}
+
+.navigate__grid {
+  position: absolute;
+  inset: -60px 0;
+  background-image:
+    linear-gradient(rgb(224 122 51 / 7%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(224 122 51 / 7%) 1px, transparent 1px);
+  background-size: 56px 56px;
+  -webkit-mask-image: radial-gradient(ellipse at 40% 50%, #000 20%, transparent 75%);
+  mask-image: radial-gradient(ellipse at 40% 50%, #000 20%, transparent 75%);
+  pointer-events: none;
+}
+
+.navigate__glow {
+  position: absolute;
+  inset: -1px;
+  border: 2px solid #e07a33;
+  border-radius: 12px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.navigate__live {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: #eef6f6;
+  color: #156068;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.navigate__live i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #1fb36b;
+  animation: navigate-live 1.6s ease-in-out infinite;
+}
+
+@keyframes navigate-live {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(0.7);
+  }
+}
+
+.navigate__w {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  padding-bottom: 0.1em;
+}
+
+.navigate__w > span {
+  display: inline-block;
+}
+
+.navigate__pin,
+.navigate__route {
+  display: none;
+}
+
+@media (min-width: 1025px) {
+  .navigate__pin {
+    position: absolute;
+    left: -22px;
+    top: -56px;
+    z-index: 3;
+    display: block;
+    width: 44px;
+    height: 56px;
+    opacity: 0;
+    pointer-events: none;
+    will-change: transform;
+    filter: drop-shadow(0 8px 10px rgb(224 122 51 / 35%));
+  }
+
+  .navigate__pin svg {
+    display: block;
+  }
+
+  .navigate__route {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 2;
+    display: block;
+    height: 0;
+    border-top: 3px dotted #e07a33;
+    transform-origin: 0 0;
+    pointer-events: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .navigate__live i {
+    animation: none;
+  }
+}
+
+/* VENUES MASCOT CAMEO */
+/* NavigateVenuesMotion.tsx: the mascot (frames of public/img/mascot/mascot-point.pack, 353x460) steps in above the
+   heading, in the empty space over the right column, and points back at the cards. Desktop only. */
+.navigate__mascot {
+  display: none;
+}
+
+@media (min-width: 1025px) {
+  .navigate__mascot {
+    position: absolute;
+    right: 24px;
+    top: 0;
+    z-index: 1;
+    display: block;
+    width: 192px;
+    height: 250px;
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+/* VENUES MASCOT CAMEO: PLACEMENT */
+/* He now stands on top of the heading (the pin turns into him); position and size come from NavigateVenuesMotion. Desktop only. */
+.navigate__mascot {
+  display: none;
+}
+
+@media (min-width: 1025px) {
+  .navigate__mascot {
+    right: auto;
+    z-index: 4;
+    display: block;
+    transform-origin: 50% 100%;
+  }
+}
+
+/* VENUES HOVER */
+/* The button lifts and its arrow nudges on hover (the individual "translate" property, so it does not fight the scroll animation's transform). */
+.navigate__button {
+  transition: translate 200ms ease;
+}
+
+.navigate__button img {
+  transition: translate 200ms ease;
+}
+
+@media (hover: hover) {
+  .navigate__button:hover {
+    translate: 0 -2px;
+  }
+
+  .navigate__button:hover img {
+    translate: 4px 0;
+  }
+}
+
+/* HOME SECTIONS MOTION */
+/* HomeSectionsMotion.tsx: the "?" glyphs, the approach bars, the real-time chips, the closing banner. */
+.venue-challenge-card {
+  position: relative;
+}
+
+.vc-glow {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 280px;
+  height: 280px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(224 122 51 / 20%) 0%, rgb(224 122 51 / 0%) 65%);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.venue-challenge-card {
+  overflow: hidden;
+}
+
+.venue-challenge-card > div {
+  position: relative;
+  z-index: 1;
+}
+
+.approach-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.approach-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: #e07a33;
+  transform-origin: 0 50%;
+}
+
+.real-time-phone {
+  position: relative;
+}
+
+.rt-radar {
+  display: none;
+}
+
+@media (min-width: 1025px) {
+  .real-time-section {
+    overflow-x: clip;
+  }
+
+  .real-time-phone {
+    isolation: isolate;
+  }
+
+  /* live radar: rings pulse out behind the phone */
+  .rt-radar {
+    position: absolute;
+    inset: -8% -26%;
+    z-index: -1;
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+  }
+
+  .rt-radar i {
+    grid-area: 1 / 1;
+    width: 78%;
+    aspect-ratio: 1;
+    border: 2px solid #e07a33;
+    border-radius: 50%;
+    opacity: 0;
+    animation: rt-radar 5.4s ease-out infinite;
+  }
+
+  .rt-radar i:nth-child(2) {
+    animation-delay: 1.8s;
+  }
+
+  .rt-radar i:nth-child(3) {
+    animation-delay: 3.6s;
+  }
+}
+
+@keyframes rt-radar {
+  0% {
+    opacity: 0.4;
+    transform: scale(0.5);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.25);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rt-radar i {
+    animation: none;
+  }
+}
+
+/* TYPEWRITER FADE */
+/* The caption now fades out as a whole before it types again, and has no caret. */
+.home-hero .typewriter {
+  transition: opacity 500ms ease;
+}
+
+.home-hero .typewriter--out {
+  opacity: 0;
+}
+
+.home-hero .typewriter__at::before,
+.home-hero .typewriter__end::after {
+  display: none;
+}
+
+/* VENUES CARD HOVER */
+/* The hovered venue card lifts (the individual "translate" property, so it does not fight the scroll animation's transform). */
+.navigate__card {
+  transition: translate 220ms ease;
+}
+
+@media (hover: hover) {
+  .navigate__card:hover {
+    translate: 0 -6px;
+  }
+}

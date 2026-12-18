@@ -9,6 +9,8 @@ type TrackedCtaLinkProps = {
   href: string;
   label: string;
   page: string;
+  /** open in a new tab (external demo links) */
+  newTab?: boolean;
 };
 
 export default function TrackedCtaLink({
@@ -17,11 +19,13 @@ export default function TrackedCtaLink({
   href,
   label,
   page,
+  newTab = false,
 }: TrackedCtaLinkProps) {
   return (
     <a
       className={className}
       href={href}
+      {...(newTab ? { target: "_blank", rel: "noopener noreferrer" } : {})}
       onClick={() => trackEvent("cta_click", { label, page })}
     >
       {children}

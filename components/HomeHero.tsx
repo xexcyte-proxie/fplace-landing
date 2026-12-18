@@ -51,7 +51,7 @@ export default function HomeHero() {
           </p>
 
           <div className="home-hero__actions home-hero__reveal">
-            <TrackedCtaLink className="home-hero__cta" href="https://demo.fplaces.com/" label="Get started" page="/">
+            <TrackedCtaLink className="home-hero__cta" href="https://demo.fplaces.com/" label="Get started" page="/" newTab>
               Get started
               <Image src="/icons/arrow-up-right.svg" alt="" width={24} height={24} />
             </TrackedCtaLink>

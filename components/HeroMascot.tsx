@@ -679,6 +679,9 @@ export default function HeroMascot() {
         let frame = 0;
         let px = 0;
         let py = 0;
+        let dwellSince = 0;
+        let dissolveTimer = 0;
+        cleanups.push(() => window.clearTimeout(dissolveTimer));
         const apply = () => {
           frame = 0;
           pointer = { x: px, y: py };
@@ -717,13 +720,26 @@ export default function HeroMascot() {
               if (turn && !turn.engaged() && turn.ready() && d > 0.15) {
                 const act = live.activity();
                 if (act === "phone" || act === "turning") turn.engage(e.timeStamp);
-                else stage.dataset.turnWhy = `activity:${act}`;
-              }
+                else if (act === "typing" || act === "laugh") {
+                  // mid typing or laugh: once the cursor has stayed on his side half a second, jump him to the
+                  // reading pose and cross-dissolve to the turn canvas (CSS opacity only)
+                  dwellSince = dwellSince || e.timeStamp;
+                  if (e.timeStamp - dwellSince >= 500) {
+                    dwellSince = 0;
+                    live.calm();
+                    stage.dataset.dissolve = "1";
+                    window.clearTimeout(dissolveTimer);
+                    dissolveTimer = window.setTimeout(() => delete stage.dataset.dissolve, 400);
+                    turn.engage(e.timeStamp);
+                  }
+                } else stage.dataset.turnWhy = `activity:${act}`;
+              } else if (d <= 0.15) dwellSince = 0;
             } else {
               turn?.pointer(0, e.timeStamp);
               lean?.pointer(-d, e.timeStamp); // a small lean towards a cursor on his right
             }
           } else {
+            dwellSince = 0;
             lean?.leave();
             turn?.leave(e.timeStamp);
           }

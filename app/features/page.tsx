@@ -51,7 +51,8 @@ const features = [
 
 export default function FeaturesPage() {
   return (
-    <main className="fe-page">      <div className="fe-nav-band">
+    <main className="fe-page">
+      <div className="fe-nav-band">
         <SiteNavbar page="features" />
       </div>
 
@@ -72,9 +73,10 @@ export default function FeaturesPage() {
             </p>
             <TrackedCtaLink
               className="fe-primary-button"
-              href="#get-started"
+              href="https://demo.fplaces.com/"
               label="Get started"
               page="/features"
+              newTab
             >
               Get started
             </TrackedCtaLink>

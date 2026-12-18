@@ -28,7 +28,9 @@ export default function CtaBanner() {
           <a
             className="secondary-button cta-button reveal-item"
             data-reveal-item
-            href="#get-started"
+            href="https://demo.fplaces.com/"
+            target="_blank"
+            rel="noopener noreferrer"
             onClick={() =>
               trackEvent("cta_click", {
                 label: "Get started",

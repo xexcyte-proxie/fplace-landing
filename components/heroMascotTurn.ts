@@ -2,7 +2,7 @@
  * Cursor follow (mouse only): after the entrance, while he reads, his WHOLE BODY follows the cursor when it is
  * to his left (the headline side): from his own idle pose, through the front, to a three-quarter left view,
  * with the phone in both paws the whole way (one continuous Flow take, keyed, aligned to the idle's height and
- * foot line, 45 transparent frames). Frame 0 IS his idle pose (the first frames blend into the take), so the
+ * foot line, 45 transparent frames). Frame 10 (HOME) is his idle pose (the first frames blend into the take), so the
  * swap from the live canvas is a handover, not a jump. When the cursor stops, leaves or comes back over him,
  * he eases back to frame 0 and the live clips take over again. He is never mirrored.
  *
@@ -14,6 +14,7 @@ const META = "/img/mascot/mascot-turn.json";
 
 export const TURN_FRAMES = 45;
 const LAST = TURN_FRAMES - 1;
+const HOME = 10; // his exact idle pose in the pack (0 is the full right profile)
 const OMEGA_FOLLOW = 16; // following the cursor: settles in about 0.15 s
 const OMEGA_BACK = 7; // easing back to the phone: slower and softer
 const STILL_RETURN = 1500; // cursor resting this long: back to the phone
@@ -56,9 +57,9 @@ export function createTurnMascot(opts: {
   let isReady = false;
   let isEngaged = false;
   let homing = false; // easing back to frame 0
-  let pos = 0;
+  let pos = HOME;
   let vel = 0;
-  let target = 0;
+  let target = HOME;
   let shown = -1;
   let lastNow = 0;
   let lastMove = 0;
@@ -75,7 +76,7 @@ export function createTurnMascot(opts: {
   const stop = () => {
     isEngaged = false;
     homing = false;
-    target = 0;
+    target = HOME;
     vel = 0;
     onShow(false);
   };
@@ -116,7 +117,7 @@ export function createTurnMascot(opts: {
     pointer: (d, now) => {
       inside = true;
       lastMove = now;
-      target = Math.max(0, Math.min(1, d)) * LAST;
+      target = HOME + Math.max(0, Math.min(1, d)) * (LAST - HOME);
       if (d > 0.02) homing = false;
     },
     leave: (now) => {
@@ -127,12 +128,12 @@ export function createTurnMascot(opts: {
       if (!isReady || isEngaged || destroyed) return;
       isEngaged = true;
       homing = false;
-      pos = 0;
+      pos = HOME;
       vel = 0;
       shown = -1;
       lastNow = now;
       lastMove = now;
-      draw(0);
+      draw(HOME);
       onShow(true);
     },
     returnNow: () => {
@@ -146,14 +147,14 @@ export function createTurnMascot(opts: {
       const dt = Math.min(0.05, Math.max(0, (now - lastNow) / 1000));
       lastNow = now;
       if (!homing && ((!inside && now - leftAt > LEAVE_RETURN) || now - lastMove > STILL_RETURN)) homing = true;
-      const goingHome = homing || target === 0;
-      const goal = homing ? 0 : target;
+      const goingHome = homing || target === HOME;
+      const goal = homing ? HOME : target;
       const w = goingHome ? OMEGA_BACK : OMEGA_FOLLOW;
       vel += (w * w * (goal - pos) - 2 * w * vel) * dt;
       pos += vel * dt;
       draw(Math.round(Math.min(LAST, Math.max(0, pos))));
       // home again: the live canvas takes over at his idle pose
-      if (goingHome && pos < 0.45 && Math.abs(vel) < 2) stop();
+      if (goingHome && Math.abs(pos - HOME) < 0.45 && Math.abs(vel) < 2) stop();
     },
     destroy: () => {
       destroyed = true;

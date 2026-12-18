@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import CtaBanner from "../components/CtaBanner";
 import HomeHero from "../components/HomeHero";
 import NavigateVenues from "../components/NavigateVenues";
+import HomeSectionsMotion from "../components/HomeSectionsMotion";
 import PhoneFeed from "../components/PhoneFeed";
 import SiteFooter from "../components/SiteFooter";
 import ScrollReveal from "../components/ScrollReveal";
@@ -189,6 +190,7 @@ export default function Home() {
       </section>
 
       <NavigateVenues />
+      <HomeSectionsMotion />
 
       <section
         className="venue-challenges-section"
@@ -218,6 +220,7 @@ export default function Home() {
                 data-reveal-item
                 key={challenge.title}
               >
+                <span className="vc-glow" aria-hidden="true" />
                 <div>
                   <h3>{challenge.title}</h3>
                   <p>{challenge.description}</p>
@@ -249,6 +252,7 @@ export default function Home() {
                 data-reveal-item
                 key={step.title}
               >
+                <span className="approach-bar" aria-hidden="true" />
                 <h3>{step.title}</h3>
                 <p>{step.description}</p>
               </article>
@@ -338,6 +342,11 @@ export default function Home() {
             data-reveal-item
             data-sc-phone
           >
+            <span className="rt-radar" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </span>
             <PhoneFeed />
           </div>
         </div>

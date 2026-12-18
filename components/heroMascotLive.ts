@@ -45,6 +45,8 @@ export type LiveMascot = {
   /** reading at the phone (not turning, tracking or laughing): updates may arrive */
   isReading: () => boolean;
   activity: () => string;
+  /** a visitor wants him now, mid typing or laugh: fire what is still due and jump to the reading pose (hide the cut with a dissolve) */
+  calm: () => void;
   resize: () => void;
   destroy: () => void;
 };
@@ -838,6 +840,32 @@ export function createLiveMascot(opts: {
       loadLaugh(); // the reaction that follows
     },
     isReading: () => !failed && target === "phone" && S.mode === "full" && S.arm === "P" && !laughWanted && !postWanted && (cur === "Pf" || cur === "Pr") && S.idx >= READ,
+    calm() {
+      if (cur !== "T" && cur !== "X") return;
+      if (cur === "T") {
+        if (!typingSent) {
+          typingSent = true;
+          onEvent("typing-start");
+        }
+        if (!publishSent) {
+          publishSent = true;
+          onEvent("publish");
+        }
+      } else {
+        if (!likeSent) {
+          likeSent = true;
+          onEvent("like");
+        }
+        if (!othersSent) {
+          othersSent = true;
+          onEvent("others-like");
+        }
+        onEvent("laugh-end");
+      }
+      V[cur].pause();
+      switchTo("Pr", 0);
+      S.arm = "P";
+    },
     activity: () => {
       if (S.arm === "X") return "laugh";
       if (S.arm === "T") return "typing";

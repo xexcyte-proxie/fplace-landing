@@ -9,6 +9,13 @@ import { trackEvent } from "../lib/analytics";
 
 const socialLinks = [
   {
+    label: "Instagram",
+    href: "https://www.instagram.com/getfplaces?fqnt=dmxtazk5bjR3NHB4",
+    icon: "/icons/instagram.svg",
+    width: 16,
+    height: 16,
+  },
+  {
     label: "LinkedIn",
     href: "https://www.linkedin.com/company/fplaces/",
     icon: "/icons/linkedin.svg",

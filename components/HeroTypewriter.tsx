@@ -8,16 +8,15 @@ const SPEED = {
   type: 35, // per character while typing (the 68-character caption takes ~2.4 s)
   start: 400, // delay once typing may begin
   hold: 2600, // the finished sentence stays on screen this long
-  erase: 16, // per character while it is deleted
-  gap: 550, // empty pause before it is typed again
+  fade: 600, // the finished sentence fades out this long (CSS transition 500 ms)
+  gap: 350, // empty pause before it is typed again
 };
 
 /**
- * Types the hero caption, holds it, deletes it and types it again, continuously (the plan: it
- * never sits still). The whole sentence is always on the page once (untyped letters are
+ * Types the hero caption, holds it, fades the whole sentence out and types it again, continuously
+ * (the plan: it never sits still). There is no caret. The whole sentence is always on the page once (untyped letters are
  * transparent), so the caption keeps its final size and line breaks from the first render, and
- * copies cleanly. The caret is a zero-width mark (CSS), so it never adds a line-break point
- * inside a word. Typing only toggles classes on the letters that change (no React render per
+ * copies cleanly. Typing only toggles classes on the letters that change (no React render per
  * keystroke), and it pauses while the caption is off screen or the tab is hidden.
  * With reduced motion it shows the sentence and does not animate.
  * `waitForIntro`: with the mascot hero, typing waits until he has stopped (lib/heroIntro);
@@ -34,19 +33,15 @@ export default function HeroTypewriter({ text, waitForIntro = false }: { text: s
     const length = Array.from(text).length;
     let timer: number | undefined;
     let shown = 0; // letters currently visible
-    let phase: "type" | "hold" | "erase" | "gap" = "type";
+    let phase: "type" | "hold" | "fade" | "gap" = "type";
     let visible = true;
 
-    /** show exactly the first n letters, caret after them (touches only the letters that change) */
+    /** show exactly the first n letters (touches only the letters that change) */
     const show = (n: number) => {
       const lo = Math.min(shown, n);
       const hi = Math.max(shown, n);
       for (let i = lo; i < hi; i += 1) chars[i]?.classList.toggle("typewriter__rest", i >= n);
-      chars[shown]?.classList.remove("typewriter__at");
-      if (shown === length) chars[length - 1]?.classList.remove("typewriter__end");
       shown = n;
-      if (n < length) chars[n]?.classList.add("typewriter__at");
-      else chars[length - 1]?.classList.add("typewriter__end");
     };
 
     const step = () => {
@@ -61,14 +56,15 @@ export default function HeroTypewriter({ text, waitForIntro = false }: { text: s
           timer = window.setTimeout(step, SPEED.hold);
         } else timer = window.setTimeout(step, SPEED.type);
       } else if (phase === "hold") {
-        phase = "erase";
-        timer = window.setTimeout(step, SPEED.erase);
-      } else if (phase === "erase") {
-        show(shown - 1);
-        if (shown <= 0) {
-          phase = "gap";
-          timer = window.setTimeout(step, SPEED.gap);
-        } else timer = window.setTimeout(step, SPEED.erase);
+        // the whole sentence fades out, then it starts again
+        phase = "fade";
+        rootRef.current?.classList.add("typewriter--out");
+        timer = window.setTimeout(step, SPEED.fade);
+      } else if (phase === "fade") {
+        show(0); // empty while it is invisible
+        rootRef.current?.classList.remove("typewriter--out");
+        phase = "gap";
+        timer = window.setTimeout(step, SPEED.gap);
       } else {
         phase = "type";
         timer = window.setTimeout(step, SPEED.type);
@@ -79,8 +75,8 @@ export default function HeroTypewriter({ text, waitForIntro = false }: { text: s
       window.clearTimeout(timer);
       for (let i = 0; i < length; i += 1) {
         chars[i]?.classList.add("typewriter__rest");
-        chars[i]?.classList.remove("typewriter__at", "typewriter__end");
       }
+      rootRef.current?.classList.remove("typewriter--out");
       shown = 0;
       phase = "type";
     };
