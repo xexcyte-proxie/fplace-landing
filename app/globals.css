@@ -8714,3 +8714,17 @@ html.lenis-on [data-lenis-prevent] {
     padding: 48px 0 72px;
   }
 }
+
+/* SCROLL PERFORMANCE */
+/* The scroll-scrubbed pieces are promoted to their own layers so each scroll frame is a cheap
+   composite, not a repaint of a large photo. */
+@media (min-width: 1025px) {
+  [data-sc-expand-clip] {
+    will-change: clip-path;
+  }
+
+  [data-sc-expand-clip] .community-image,
+  [data-sc-phone] {
+    will-change: transform;
+  }
+}

@@ -2,38 +2,30 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useRef, useState, type FormEvent } from "react";
+import { useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { getFooterLinks, type SitePage } from "./siteNavigation";
 import { isValidEmail } from "../lib/validation";
 import { trackEvent } from "../lib/analytics";
 
 const socialLinks = [
   {
-    label: "Instagram",
-    href: "https://www.instagram.com/",
-    icon: "/icons/instagram.svg",
-    width: 17,
-    height: 17,
-  },
-  {
     label: "LinkedIn",
-    href: "https://www.linkedin.com/",
+    href: "https://www.linkedin.com/company/fplaces/",
     icon: "/icons/linkedin.svg",
     width: 16,
     height: 15,
   },
   {
-    label: "X",
-    href: "https://x.com/",
-    icon: "/icons/twitter.svg",
-    width: 18,
-    height: 18,
+    label: "TikTok",
+    href: "https://www.tiktok.com/@getfplaces",
+    icon: "/icons/tiktok.svg",
+    width: 17,
+    height: 17,
   },
 ];
 
 const footerCopy = {
   tagline: "Find places. Find people. Find your way",
-  copyright: "2026, fplaces. All rights reserved",
   newsletter: "Don't miss our future updates! Get Subscribed Today!",
 };
 
@@ -241,7 +233,14 @@ function NewsletterForm() {
   );
 }
 
+/** The server and the first render show this year; the visitor's own clock takes over after mount (so it becomes 2027 by itself on January 1, with no hydration mismatch). */
+const BUILD_YEAR = 2026;
+const subscribeToNothing = () => () => {};
+const currentYear = () => Math.max(BUILD_YEAR, new Date().getFullYear());
+const serverYear = () => BUILD_YEAR;
+
 export default function SiteFooter({ page }: { page: SitePage }) {
+  const year = useSyncExternalStore(subscribeToNothing, currentYear, serverYear);
   return (
     <footer className="ft-footer">
       <div className="ft-container">
@@ -259,10 +258,7 @@ export default function SiteFooter({ page }: { page: SitePage }) {
             </Link>
             <p className="ft-tagline">{footerCopy.tagline}</p>
             <SocialLinks />
-            <p className="ft-copyright">
-              <span aria-hidden="true">©</span>
-              <span>{footerCopy.copyright}</span>
-            </p>
+            <p className="ft-copyright">{`© ${year} Xexcyte Americas Inc. All rights reserved.`}</p>
           </div>
 
           <FooterLinkList page={page} />

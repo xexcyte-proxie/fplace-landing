@@ -90,7 +90,7 @@ export default function Home() {
                 trigger: clip,
                 start: "top 85%",
                 end: "top 15%",
-                scrub: 0.6,
+                scrub: 0.3,
               },
             })
             .fromTo(
@@ -118,7 +118,7 @@ export default function Home() {
                 trigger: clip,
                 start: "top 85%",
                 end: "top 15%",
-                scrub: 0.6,
+                scrub: 0.3,
               },
             },
           );
@@ -141,7 +141,7 @@ export default function Home() {
                 trigger: phone,
                 start: "top 85%",
                 end: "center 50%",
-                scrub: 0.6,
+                scrub: 0.3,
               },
             },
           );
@@ -355,9 +355,9 @@ export default function Home() {
             <figure className="fv-photo fv-photo-station fv-reveal">
               <Image
                 className="fv-photo-image reveal-image"
-                src="/img/for-venues-station.webp"
+                src="/img/for-venues-mall.webp"
                 quality={90}
-                alt="Passengers in a busy train station"
+                alt="Shoppers walking through a busy mall"
                 width={1050}
                 height={730}
                 sizes="(max-width: 1024px) calc(100vw - 40px), 525px"

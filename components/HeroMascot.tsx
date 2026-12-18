@@ -162,8 +162,6 @@ export default function HeroMascot() {
       ring: q(".hero-stage__ring"),
       ripple: q(".hero-stage__ripple"),
       arrived: q(".hero-stage__arrived"),
-      preview: q(".hero-stage__preview"),
-      hit: q(".hero-stage__hit"),
       area: q(".hero-stage__bubbles"),
       live: q(".hero-stage__bubbles-live"),
     };
@@ -396,6 +394,7 @@ export default function HeroMascot() {
         return u;
       };
       const incoming = () => {
+        ambientMs = 0;
         const u = pick(COMMUNITY_UPDATES, nextUpdate);
         nextUpdate = COMMUNITY_UPDATES.indexOf(u) + 1;
         return push("incoming", u);
@@ -417,7 +416,9 @@ export default function HeroMascot() {
       };
       /** he likes the update he is reading: idempotent (a liked bubble is never liked again) */
       const likeNewest = () => {
-        const b = [...stack].reverse().find((s) => s.kind === "incoming" && !s.leaving);
+        // the light-hearted update he laughs at, even if newer updates have arrived since
+        const open = [...stack].reverse().filter((s) => s.kind === "incoming" && !s.leaving);
+        const b = open.find((s) => s.el.classList.contains("is-funny") && !s.liked) ?? open[0];
         if (!b || b.liked) return;
         b.liked = true;
         b.likes += 1;
@@ -429,6 +430,14 @@ export default function HeroMascot() {
       const othersLikeOwn = () => {
         const b = [...stack].reverse().find((s) => s.kind === "own" && !s.leaving);
         if (!b) return;
+        b.likes += 1;
+        pop(setCount(b));
+      };
+      /** someone likes one of the updates on screen (never the typing indicator, never one on its way out) */
+      const othersLikeAny = () => {
+        const open = stack.filter((s) => s.kind !== "typing" && !s.leaving);
+        if (!open.length) return;
+        const b = open[Math.floor(Math.random() * open.length)];
         b.likes += 1;
         pop(setCount(b));
       };
@@ -502,8 +511,13 @@ export default function HeroMascot() {
        * effects (map pings, crowd, notifications) attach. */
       const PROGRAM = ["update", "post", "funny"] as const;
       const READ_GAP = CLIP.idle.duration * 1000; // ms of reading between steps
+      const AMBIENT_GAP = 2200; // ms between updates arriving in the chat
+      const LIKE_GAP = [1100, 2300] as const; // ms between other people liking something (random in range)
       const LAUGH = { like: CLIP.laugh.like * 1000, others: 7700, end: CLIP.laugh.duration * 1000 };
       let readMs = 0;
+      let ambientMs = 0; // time since the last update arrived, whatever he is doing
+      let likeMs = 0;
+      let nextLikeAt = 1400;
       let nextRead = CLIP.idle.reads * 1000; // the first update arrives after 2 s of reading
       let progStep = 0;
       let virtualLaugh: number | null = null; // timer mode: ms into a laugh nobody sees (poster)
@@ -550,6 +564,17 @@ export default function HeroMascot() {
           }
           reading = virtualLaugh === null;
           setActivity(reading ? "phone" : "laugh");
+        }
+        // the chat never goes quiet: a new update arrives every AMBIENT_GAP while the hero is on screen,
+        // also while he types or laughs (the loop only runs while it is visible)
+        ambientMs += dt;
+        if (ambientMs >= AMBIENT_GAP) incoming();
+        // other people keep liking what is on screen (his own update and the others): the counts tick up
+        likeMs += dt;
+        if (likeMs >= nextLikeAt) {
+          likeMs = 0;
+          nextLikeAt = LIKE_GAP[0] + Math.random() * (LIKE_GAP[1] - LIKE_GAP[0]);
+          othersLikeAny();
         }
         if (!reading) return;
         readMs += dt;
@@ -644,7 +669,7 @@ export default function HeroMascot() {
       reduced.addEventListener("change", onReducedLater);
       cleanups.push(() => reduced.removeEventListener("change", onReducedLater));
 
-      /* ================= after the entrance: cursor lean, hover preview, gentle parallax ======
+      /* ================= after the entrance: cursor lean, gentle parallax ======
        * Mouse only. While he reads, he leans a few degrees towards the cursor (heroMascotLean.ts, a
        * transform on the live canvas: no second picture, no swap). The updates drift a few pixels
        * with the pointer. */
@@ -715,11 +740,6 @@ export default function HeroMascot() {
           if (!frame) frame = window.requestAnimationFrame(apply);
         });
         cleanups.push(() => window.cancelAnimationFrame(frame));
-        if (el.hit && el.preview) {
-          const preview = el.preview;
-          on(el.hit, "pointerenter", () => preview.classList.add("is-on"));
-          on(el.hit, "pointerleave", () => preview.classList.remove("is-on"));
-        }
       };
 
       /** the composed scene as live updates (repeat and timer modes start from it) */
@@ -1200,9 +1220,7 @@ export default function HeroMascot() {
         <canvas ref={canvasRef} className="hero-stage__video hero-stage__canvas" width={600} height={720} />
         {/* the cursor makes his whole body follow it (heroMascotTurn.ts): same walker, same size as the idle */}
         <canvas ref={turnRef} className="hero-stage__turn" width={600} height={683} aria-hidden="true" />
-        <span className="hero-stage__preview">{HERO_DESTINATION.preview}</span>
       </div>
-      <span className="hero-stage__hit" />
 
       {/* community updates: separate floating bubbles, text only. The composed scene is server
           rendered; the live stack (built by the controller) replaces it once motion starts. */}

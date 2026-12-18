@@ -20,6 +20,10 @@ export default function SmoothScroll() {
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
     const fine = window.matchMedia("(hover: hover) and (pointer: fine)");
     if (calm.matches || !fine.matches) return;
+    // A Mac (trackpad or Magic Mouse) already scrolls with its own smooth inertia: adding a second
+    // smoothing layer on top makes the page feel slow and floaty, so Macs keep native scrolling.
+    const platform = (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform ?? navigator.platform ?? "";
+    if (/mac/i.test(platform)) return;
 
     let cancelled = false;
     let cleanup: (() => void) | undefined;
@@ -34,7 +38,7 @@ export default function SmoothScroll() {
       gsap.registerPlugin(ScrollTrigger);
 
       const lenis = new Lenis({
-        lerp: 0.1,
+        lerp: 0.12,
         wheelMultiplier: 1,
         anchors: true,
       });

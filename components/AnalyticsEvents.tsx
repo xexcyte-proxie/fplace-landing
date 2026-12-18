@@ -61,13 +61,23 @@ export default function AnalyticsEvents() {
       }
     };
 
+    // one check per frame at most: reading scrollHeight forces a layout, so never on every scroll event
+    let scrollFrame = 0;
+    const onScroll = () => {
+      if (scrollFrame) return;
+      scrollFrame = window.requestAnimationFrame(() => {
+        scrollFrame = 0;
+        checkScrollDepth();
+      });
+    };
     checkScrollDepth();
-    window.addEventListener("scroll", checkScrollDepth, { passive: true });
+    window.addEventListener("scroll", onScroll, { passive: true });
     document.addEventListener("visibilitychange", handleVisibilityChange);
 
     return () => {
       if (document.visibilityState === "visible") reportTime();
-      window.removeEventListener("scroll", checkScrollDepth);
+      window.removeEventListener("scroll", onScroll);
+      window.cancelAnimationFrame(scrollFrame);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
   }, [consent, pathname]);

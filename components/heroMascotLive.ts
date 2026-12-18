@@ -773,9 +773,13 @@ export function createLiveMascot(opts: {
   const resize = () => {
     const r = canvas.getBoundingClientRect();
     if (!r.width || !r.height) return;
+    // the footage is 600 px wide: a bigger canvas only adds pixels to fill and copy on every frame
+    // (a retina screen made it 4x the work), so the canvas never exceeds the footage's own size and
+    // the browser scales it to the box
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const w = Math.round(r.width * dpr);
-    const h = Math.round(r.height * dpr);
+    const fit = Math.min(1, 600 / Math.max(1, r.width * dpr));
+    const w = Math.round(r.width * dpr * fit);
+    const h = Math.round(r.height * dpr * fit);
     if (w === canvas.width && h === canvas.height) return;
     canvas.width = w;
     canvas.height = h;

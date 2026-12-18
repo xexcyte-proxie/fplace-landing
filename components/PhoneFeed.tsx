@@ -37,7 +37,7 @@ type Post = {
 
 const flagTimes = Array.from({ length: 25 }, (_, index) => 900 + index * 95);
 
-const POSTS: Post[] = [
+const RAW_POSTS: Post[] = [
   {
     initials: "NI",
     avatar: "#ff4d04",
@@ -116,11 +116,22 @@ const POSTS: Post[] = [
   },
 ];
 
+/** The whole sequence runs this much faster than the times written above (0.72 = about 28% quicker). */
+const PACE = 0.72;
+const faster = (times: number[]) => times.map((time) => Math.round(time * PACE));
+const POSTS: Post[] = RAW_POSTS.map((post) => ({
+  ...post,
+  comments: faster(post.comments),
+  upvotes: faster(post.upvotes),
+  flags: faster(post.flags),
+  flaggedAt: post.flaggedAt === undefined ? undefined : Math.round(post.flaggedAt * PACE),
+}));
+
 /** Timing in milliseconds. */
 const TIMING = {
-  firstPost: 1200, // empty feed before the first post
-  nextPost: 2600, // gap between posts arriving (real-time chat pace)
-  hold: 7500, // full feed stays on screen (about 4 s after the flag notice appears)
+  firstPost: 900, // empty feed before the first post
+  nextPost: 1900, // gap between posts arriving (real-time chat pace)
+  hold: 5600, // full feed stays on screen (about 4 s after the flag notice appears)
   fade: 1000, // fade out (matches the CSS transition)
   clock: 100, // how often reactions are checked
 };
