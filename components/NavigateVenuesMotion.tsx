@@ -3,11 +3,14 @@
 import { useEffect } from "react";
 
 /**
- * Scroll story for "Navigate any venue with ease". Desktop (pinned, scrubbed by scroll, plays both ways):
- *  1. the four venue cards DROP in from the top edge of the section, one after another, and bounce;
- *  2. the Fplaces pin drops onto the first card, then hops card to card card to card; every card it
+ * Scroll story for "Navigate any venue with ease". Desktop (scrubbed by scroll from the moment the section comes
+ * into view, then pinned; plays both ways):
+ *  1. the four venue cards drop a short way into place, lowest first, fading in, and bounce;
+ *  2. the Fplaces pin drops onto the first card, then hops card to card; every card it
  *     touches lights up (glow, icon pop, ring);
- *  3. the pin hops to the heading, which reveals word by word, then the text and button.
+ *  3. the pin hops to the heading, which reveals word by word, then the text and button;
+ *  4. the pin turns into the mascot, who points at whatever card or button the mouse is on.
+ * The section is clipped with clip-path, not overflow (see globals.css, VENUES MOTION FIXES).
  * A faint floor-plan grid drifts behind. Shorter screens, tablets and phones: the cards drop once as they
  * come into view. Only transform, opacity and clip-path are animated. Reduced motion: static section.
  */
@@ -40,7 +43,6 @@ export default function NavigateVenuesMotion() {
       const tilt = [-9, 7, 8, -7];
       const CAM_W = 207; // his box on the page (his frames are 353x460)
       const CAM_H = 270;
-      const dropY = (card: HTMLElement) => -(card.offsetTop + card.offsetHeight + 60);
 
       // where the pin's tip goes: just above each icon's top centre, in the inner box's own coordinates
       const spot = (i: number) => ({
@@ -63,24 +65,38 @@ export default function NavigateVenuesMotion() {
         const DROP = 1.3;
         const GAP = 0.45;
         const HOP = 0.55;
+        const DROP_Y = 120; // how far above its place a card starts its fall, in px
         const T0 = (cards.length - 1) * GAP + 0.8; // the pin starts falling as the last card lands
+        // The section is pinned a little below the centre of the screen for about 1.4 screens of scrolling. The story itself
+        // starts EARLIER, as the section scrolls into view (so there is no empty stretch before the cards drop), and
+        // finishes when the pin releases. Two triggers: the pin, and the scrubbed timeline that ends where the pin ends.
+        const pinTrigger = fits
+          ? ScrollTrigger.create({
+              trigger: section,
+              start: "center 55%",
+              end: () => `+=${Math.round(window.innerHeight * 1.4)}`,
+              pin: true,
+              invalidateOnRefresh: true,
+            })
+          : null;
         const tl = gsap.timeline({
           scrollTrigger: {
             trigger: section,
-            start: () => (fits ? "center 55%" : "top 75%"), // starts as soon as the section is in view, pinned a little below centre
-            end: () => (fits ? `+=${Math.round(window.innerHeight * 1.4)}` : "top 5%"),
-            pin: fits,
+            start: () => (fits ? "top 85%" : "top 75%"),
+            end: () => (pinTrigger ? pinTrigger.end : "top 5%"),
             scrub: 0.5,
-            anticipatePin: 1,
             invalidateOnRefresh: true,
           },
         });
 
-        /* 1. the cards drop in */
-        cards.forEach((card, i) => {
-          const at = i * GAP;
-          tl.fromTo(card, { y: () => dropY(card), rotation: tilt[i % 4] }, { y: 0, rotation: 0, duration: DROP, ease: "bounce.out" }, at);
-          tl.fromTo(card, { opacity: 0 }, { opacity: 1, duration: 0.2, ease: "none" }, at);
+        /* 1. the cards drop in: a short fall from just above their place, fading in as they fall, lowest card first.
+           Lowest first means a falling card never passes over one that has already landed, and the short fall keeps
+           them inside the section, so no card is ever cut off at its top edge. */
+        const dropOrder = cards.map((_, i) => i).sort((a, b) => cards[b].offsetTop - cards[a].offsetTop || a - b);
+        dropOrder.forEach((i, n) => {
+          const at = n * GAP;
+          tl.fromTo(cards[i], { y: -DROP_Y, rotation: tilt[i % 4] }, { y: 0, rotation: 0, duration: DROP, ease: "bounce.out" }, at);
+          tl.fromTo(cards[i], { opacity: 0 }, { opacity: 1, duration: 0.35, ease: "none" }, at);
           tl.fromTo(iconImgs[i], { scale: 1 }, { scale: 1.3, duration: 0.16, ease: "power2.out" }, at + DROP * 0.36).to(iconImgs[i], { scale: 1, duration: 0.45, ease: "back.out(3)" }, at + DROP * 0.36 + 0.16);
         });
 
@@ -121,8 +137,10 @@ export default function NavigateVenuesMotion() {
         tl.fromTo(pin, { y: () => last().y }, { y: () => Math.min(last().y, head().y) - 80, duration: HOP * 0.45, ease: "power2.out" }, tEnd);
         tl.fromTo(pin, { y: () => Math.min(last().y, head().y) - 80 }, { y: () => head().y, duration: HOP * 0.55, ease: "power2.in" }, tEnd + HOP * 0.45);
         squash(tEnd + HOP);
-        tl.fromTo(words, { yPercent: 115 }, { yPercent: 0, duration: 0.7, ease: "power3.out", stagger: 0.12 }, tEnd + HOP * 0.7);
-        tl.fromTo(rest, { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, ease: "power3.out", stagger: 0.18 }, tEnd + HOP + 0.3);
+        // one tween per element, not one staggered tween: in this scrubbed timeline a staggered fromTo applied its
+        // starting state to the first element only, so the other words and the button showed before their reveal
+        words.forEach((w, n) => tl.fromTo(w, { yPercent: 115 }, { yPercent: 0, duration: 0.7, ease: "power3.out" }, tEnd + HOP * 0.7 + n * 0.12));
+        rest.forEach((el, n) => tl.fromTo(el, { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, ease: "power3.out" }, tEnd + HOP + 0.3 + n * 0.18));
 
         /* 4. cameo: the mascot steps in above the heading and points back at the cards, frame by frame with the scroll */
         const bitmaps: ImageBitmap[] = [];
@@ -137,14 +155,44 @@ export default function NavigateVenuesMotion() {
         let liveCleanup: (() => void) | undefined;
         let shown = -1;
         let io: IntersectionObserver | undefined;
+        // The three takes share his body but not his tail, so a straight cut from one take to another makes the tail
+        // jump. A take change crossfades instead: for FADE_MS the old frame and the new one are added with weights
+        // (1 - a) and a ("lighter" on a cleared canvas is an exact blend), so the body stays solid and only the tail
+        // dissolves from one place to the other.
+        const FADE_MS = 180;
+        let lastBitmap: ImageBitmap | null = null;
+        let fadeFrom: ImageBitmap | null = null;
+        let fadeStart = 0;
+        const swapTo = (t: 1 | 2 | 3) => {
+          if (t === set) return;
+          if (lastBitmap) {
+            fadeFrom = lastBitmap;
+            fadeStart = performance.now();
+          }
+          set = t;
+        };
         const draw = (frame = state.f) => {
           const arr = set === 3 && bitmaps3.length ? bitmaps3 : set === 2 && bitmaps2.length ? bitmaps2 : bitmaps;
           const k = Math.max(0, Math.min(arr.length - 1, Math.round(frame)));
           const key = (arr === bitmaps3 ? 2000 : arr === bitmaps2 ? 1000 : 0) + k;
-          if (!ctx2d || !cam || !arr[k] || key === shown) return;
+          const bm = arr[k];
+          if (!ctx2d || !cam || !bm || (key === shown && !fadeFrom)) return;
           ctx2d.clearRect(0, 0, cam.width, cam.height);
-          ctx2d.drawImage(arr[k], 0, 0, cam.width, cam.height);
+          if (fadeFrom) {
+            const a = Math.min(1, (performance.now() - fadeStart) / FADE_MS);
+            ctx2d.globalCompositeOperation = "lighter";
+            ctx2d.globalAlpha = 1 - a;
+            ctx2d.drawImage(fadeFrom, 0, 0, cam.width, cam.height);
+            ctx2d.globalAlpha = a;
+            ctx2d.drawImage(bm, 0, 0, cam.width, cam.height);
+            ctx2d.globalCompositeOperation = "source-over";
+            ctx2d.globalAlpha = 1;
+            if (a >= 1) fadeFrom = null;
+          } else {
+            ctx2d.drawImage(bm, 0, 0, cam.width, cam.height);
+          }
           shown = key;
+          lastBitmap = bm;
         };
         if (cam && ctx2d) {
           const load = async () => {
@@ -238,8 +286,8 @@ export default function NavigateVenuesMotion() {
              - hovering "Explore more venues": the thumbs-up take (or the level take's smile if it is not loaded);
              - hovering a card: the take that aims best at that card (AIM below);
              - otherwise, every few seconds, a short glance with the level take.
-           If the take on screen is not the wanted one, he first rewinds to the reading pose (frame 0, the same in every
-           take) and only THEN swaps take, so the takes never cut into each other. Then he plays on to that take's peak. */
+           If the take on screen is not the wanted one, he first rewinds into the reading range (frames 0-18, where the
+           takes differ only in the tail), crossfades to the wanted take there (swapTo), then plays on to its peak. */
         if (cam && ctx2d) {
           const button = section.querySelector<HTMLElement>(".navigate__button");
           const liveAt = () => (tEnd + HOP + 0.5 + 2.0) / tl.duration();
@@ -271,34 +319,38 @@ export default function NavigateVenuesMotion() {
             handlers.push([el, type, fn]);
           };
           let leaveTimer = 0;
+          let token = 0; // bumped on every enter; a leave only clears the hover it belongs to
           // a short grace on leaving, so crossing the gap between two targets is one hover, not "none" in between
-          const leave = (kind: "card" | "button") => {
+          const leave = () => {
             window.clearTimeout(leaveTimer);
+            const mine = token;
             leaveTimer = window.setTimeout(() => {
-              if (hover.kind === kind) hover = { kind: "none", idx: 0 };
+              if (token === mine) hover = { kind: "none", idx: 0 };
             }, 220);
           };
           cards.forEach((c, i) => {
             on(c, "pointerenter", (e) => {
               if (!mouse(e) || !wasLive) return;
               window.clearTimeout(leaveTimer);
+              token += 1;
               hover = { kind: "card", idx: i };
               glance = false;
               gsap.fromTo(rings[i], { scale: 0.7, opacity: 0.55 }, { scale: 2.2, opacity: 0, duration: 0.6, ease: "power2.out", overwrite: "auto" });
             });
             on(c, "pointerleave", (e) => {
-              if (mouse(e)) leave("card");
+              if (mouse(e)) leave();
             });
           });
           if (button) {
             on(button, "pointerenter", (e) => {
               if (!mouse(e) || !wasLive) return;
               window.clearTimeout(leaveTimer);
+              token += 1;
               hover = { kind: "button", idx: 0 };
               glance = false;
             });
             on(button, "pointerleave", (e) => {
-              if (mouse(e)) leave("button");
+              if (mouse(e)) leave();
             });
           }
           // the take he should be in right now, or null
@@ -310,7 +362,14 @@ export default function NavigateVenuesMotion() {
           const tick = (_t: number, dtMs: number) => {
             if (!bitmaps.length || !visible || document.hidden) return;
             if (tl.progress() < liveAt()) {
-              wasLive = false;
+              if (wasLive) {
+                // scrolled back into the entrance: the scroll drives him again, and the entrance is the level take
+                wasLive = false;
+                hover = { kind: "none", idx: 0 };
+                glance = false;
+                swapTo(1);
+                draw();
+              }
               return;
             }
             if (!wasLive) {
@@ -319,7 +378,7 @@ export default function NavigateVenuesMotion() {
               dir = 1;
               glance = false;
               nextGlance = 3500;
-              set = 1;
+              swapTo(1);
               if (!downRequested) {
                 downRequested = true;
                 // the two extra takes (about 2.7 MB, ~120 MB once decoded) are skipped only on weak machines and when the
@@ -335,16 +394,13 @@ export default function NavigateVenuesMotion() {
             const step = (dt / 1000) * FPS;
             const want = wanted();
             if (want !== null && want !== set) {
-              // the wrong take is on screen: back to the reading pose first, then swap
-              lf = Math.max(0, lf - step * 2.4);
-              if (lf <= 0.5) {
-                set = want;
-                lf = 0;
-              }
+              // the wrong take is on screen: back to the reading range first, then crossfade to the wanted take
+              lf = Math.max(0, lf - step * 4);
+              if (lf <= IDLE_MAX - 2) swapTo(want);
             } else if (want !== null) {
               // the right take: on to its peak, and a small nod while he holds it
               const peak = set === 1 && hover.kind === "button" ? FACE1 : peakOf(set);
-              if (lf < peak - 0.01) lf = Math.min(peak, lf + step * 2.4);
+              if (lf < peak - 0.01) lf = Math.min(peak, lf + step * 3);
               else {
                 lf = peak + (Math.sin(performance.now() / 700) + 1) * 1.5;
                 if (glance) {
@@ -393,9 +449,11 @@ export default function NavigateVenuesMotion() {
       });
 
       mmc.add("(max-width: 1024px) and (prefers-reduced-motion: no-preference)", () => {
+        // Here the cards land top to bottom, 20px apart, so the fall stays inside that gap and the tilt is small:
+        // a falling card never covers the one above it.
         cards.forEach((card, i) => {
           const tl = gsap.timeline({ scrollTrigger: { trigger: card, start: "top 88%", once: true } });
-          tl.fromTo(card, { y: -90, rotation: tilt[i % 4], opacity: 0 }, { y: 0, rotation: 0, opacity: 1, duration: 1, ease: "bounce.out" });
+          tl.fromTo(card, { y: -18, rotation: tilt[i % 4] / 4, opacity: 0 }, { y: 0, rotation: 0, opacity: 1, duration: 1, ease: "bounce.out" });
           tl.fromTo(iconImgs[i], { scale: 1 }, { scale: 1.3, duration: 0.16 }, 0.36).to(iconImgs[i], { scale: 1, duration: 0.45, ease: "back.out(3)" }, 0.52);
         });
       });

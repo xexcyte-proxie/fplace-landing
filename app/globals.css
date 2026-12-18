@@ -9093,3 +9093,43 @@ html.lenis-on [data-lenis-prevent] {
     translate: 0 -6px;
   }
 }
+
+/* VENUES MOTION FIXES */
+/* 1. Clip the section with clip-path instead of overflow. ScrollTrigger pins this section, and any overflow clip on
+   the pinned element made Chrome report the whole section as a layout shift when the pin started and ended
+   (CLS 1.68). clip-path clips the same way and is not counted. Left and right stay clipped; 160px of room above and
+   below lets the cards' short drop and the pin's fall start just outside the section without being cut off. */
+:root body section.navigate {
+  overflow: visible;
+  clip-path: inset(-160px 0);
+}
+
+/* 2. NavigateVenuesMotion.tsx sets the venue cards' transform and opacity on every scroll frame. The shared card
+   rule also transitions transform and opacity (0.5s), which restarted a CSS transition on each frame: the cards
+   trailed the scroll and the browser did extra style work. Only the hover properties transition now. */
+:root body .navigate .navigate__card {
+  transition:
+    translate var(--motion-hover) var(--motion-ease),
+    filter var(--motion-hover) var(--motion-ease);
+  transition-delay: 0ms;
+}
+
+@media (min-width: 1025px) {
+  /* 3. The same for the "Explore more venues" button, which the scroll story moves on desktop. */
+  :root body .navigate .navigate__button {
+    transition:
+      translate var(--motion-hover) var(--motion-ease),
+      filter var(--motion-hover) var(--motion-ease);
+  }
+
+  /* 4. The grid drifts on every scroll frame: its own layer, so the masked grid is moved, not repainted. */
+  .navigate__grid {
+    will-change: transform;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root body .navigate :is(.navigate__card, .navigate__button) {
+    transition: none;
+  }
+}
