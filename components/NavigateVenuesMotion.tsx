@@ -233,27 +233,30 @@ export default function NavigateVenuesMotion() {
         if (grid) tl.fromTo(grid, { y: 50 }, { y: -50, duration: tEnd + HOP + 1.2, ease: "none" }, 0);
         tl.to({}, { duration: 0.4 }); // hold the finished scene for a beat before the pin releases
 
-        /* 5. after the scroll scene he stays alive: he breathes and blinks, every few seconds looks up and points at the
-           cards, and reacts to the cursor: hover a card and he points at it (the take and lean in AIM below); hover "Explore more venues" and he turns to face you. Time-driven, only while the scene is
-           finished and he is on screen. */
+        /* 5. after the scroll scene he stays alive (time-driven, only while the scene is finished and he is on screen).
+           ONE rule decides everything: "which take do I want now?" (null = none: he just breathes).
+             - hovering "Explore more venues": the thumbs-up take (or the level take's smile if it is not loaded);
+             - hovering a card: the take that aims best at that card (AIM below);
+             - otherwise, every few seconds, a short glance with the level take.
+           If the take on screen is not the wanted one, he first rewinds to the reading pose (frame 0, the same in every
+           take) and only THEN swaps take, so the takes never cut into each other. Then he plays on to that take's peak. */
         if (cam && ctx2d) {
           const button = section.querySelector<HTMLElement>(".navigate__button");
           const liveAt = () => (tEnd + HOP + 0.5 + 2.0) / tl.duration();
-          const IDLE_MAX = 20; // frames 0-20: reading, he breathes (the take's last frame matches frame 0)
-          const faceOf = () => (set === 3 ? 54 : 32); // take 3 frames 42-66: facing you, thumbs-up; else take 1 frame 32 (looking out, smiling)
-          const POINT1 = 58; // take 1, frames 26-58: looks up, turns, points level at the cards
-          const POINT2 = 56; // take 2, frames 42-72: points down and left, at the lower cards
-          let wantSet: 1 | 2 = 1;
-          let downRequested = false;
-          const effSet = (): 1 | 2 => (wantSet === 2 && bitmaps2.length ? 2 : 1);
-          const BACK_END = 95; // 58-95: lowers the paw and goes back to reading
+          const IDLE_MAX = 20; // frames 0-20 of any take: reading, he breathes
           const FPS = 24;
-          type Phase = "idle" | "out" | "hold" | "back" | "toface" | "face" | "rewind";
-          let lf = 0;
+          const peakOf = (t: 1 | 2 | 3) => (t === 1 ? 58 : t === 2 ? 56 : 54); // point, point down, thumbs-up
+          const FACE1 = 32; // the level take's frame where he looks out at you and smiles (fallback for the button)
+          // which take aims him best at each card (measured from his raised hand to the card's centre): Stadiums and
+          // Transport Hubs are about level (take 1); Convention Centers (about 27 degrees below) and Malls (about 55 degrees
+          // below) get take 2, which points about 40 degrees down. He is never tilted or bent.
+          const AIM: Array<1 | 2> = [1, 1, 2, 2];
+          let downRequested = false;
+          let lf = 0; // the frame on screen, in the take `set`
           let dir = 1;
-          let phase: Phase = "idle";
-          let want: "none" | "card" | "button" = "none";
-          let holdMs = 0;
+          let hover: { kind: "none" | "card" | "button"; idx: number } = { kind: "none", idx: 0 };
+          let glance = false;
+          let glanceHold = 0;
           let nextGlance = 4500;
           let wasLive = false;
           let visible = false;
@@ -267,46 +270,43 @@ export default function NavigateVenuesMotion() {
             el.addEventListener(type, fn);
             handlers.push([el, type, fn]);
           };
-          // which take aims him best at each card (measured from his raised hand to the card's centre): Stadiums and
-          // Transport Hubs are about level (take 1 points level); Convention Centers (about 27 degrees below) and Malls
-          // (about 55 degrees below) get take 2, which points about 40 degrees down. He is never tilted or bent.
-          const AIM: Array<{ set: 1 | 2; lean: number }> = [
-            { set: 1, lean: 0 },
-            { set: 1, lean: 0 },
-            { set: 2, lean: 0 },
-            { set: 2, lean: 0 },
-          ];
           let leaveTimer = 0;
+          // a short grace on leaving, so crossing the gap between two targets is one hover, not "none" in between
+          const leave = (kind: "card" | "button") => {
+            window.clearTimeout(leaveTimer);
+            leaveTimer = window.setTimeout(() => {
+              if (hover.kind === kind) hover = { kind: "none", idx: 0 };
+            }, 220);
+          };
           cards.forEach((c, i) => {
             on(c, "pointerenter", (e) => {
               if (!mouse(e) || !wasLive) return;
               window.clearTimeout(leaveTimer);
-              want = "card";
-              wantSet = AIM[i].set;
-              gsap.to(cam, { rotation: AIM[i].lean, duration: 0.45, ease: "power2.out", overwrite: "auto", transformOrigin: "50% 100%" });
+              hover = { kind: "card", idx: i };
+              glance = false;
               gsap.fromTo(rings[i], { scale: 0.7, opacity: 0.55 }, { scale: 2.2, opacity: 0, duration: 0.6, ease: "power2.out", overwrite: "auto" });
             });
             on(c, "pointerleave", (e) => {
-              if (!mouse(e)) return;
-              // a short grace, so crossing the gap between two cards is one hover, not "none" then "card"
-              window.clearTimeout(leaveTimer);
-              leaveTimer = window.setTimeout(() => {
-                if (want === "card") want = "none";
-                gsap.to(cam, { rotation: 0, duration: 0.6, ease: "power2.out", overwrite: "auto" });
-              }, 220);
+              if (mouse(e)) leave("card");
             });
           });
           if (button) {
             on(button, "pointerenter", (e) => {
               if (!mouse(e) || !wasLive) return;
               window.clearTimeout(leaveTimer);
-              want = "button";
-              gsap.to(cam, { rotation: 0, duration: 0.4, ease: "power2.out", overwrite: "auto" });
+              hover = { kind: "button", idx: 0 };
+              glance = false;
             });
             on(button, "pointerleave", (e) => {
-              if (mouse(e) && want === "button") want = "none";
+              if (mouse(e)) leave("button");
             });
           }
+          // the take he should be in right now, or null
+          const wanted = (): 1 | 2 | 3 | null => {
+            if (hover.kind === "button") return bitmaps3.length ? 3 : 1;
+            if (hover.kind === "card") return AIM[hover.idx] === 2 && bitmaps2.length ? 2 : 1;
+            return glance ? 1 : null;
+          };
           const tick = (_t: number, dtMs: number) => {
             if (!bitmaps.length || !visible || document.hidden) return;
             if (tl.progress() < liveAt()) {
@@ -316,8 +316,10 @@ export default function NavigateVenuesMotion() {
             if (!wasLive) {
               wasLive = true;
               lf = 0;
-              phase = "idle";
+              dir = 1;
+              glance = false;
               nextGlance = 3500;
+              set = 1;
               if (!downRequested) {
                 downRequested = true;
                 // the two extra takes (about 2.7 MB, ~120 MB once decoded) are skipped only on weak machines and when the
@@ -331,53 +333,39 @@ export default function NavigateVenuesMotion() {
             }
             const dt = Math.min(100, dtMs);
             const step = (dt / 1000) * FPS;
-            if (want === "button" && (phase === "idle" || phase === "out" || phase === "hold" || phase === "back" || phase === "rewind")) {
-              set = bitmaps3.length ? 3 : 1;
-              phase = "toface";
-            }
-            const POINT = set === 2 ? POINT2 : POINT1;
-            if (phase === "idle") {
+            const want = wanted();
+            if (want !== null && want !== set) {
+              // the wrong take is on screen: back to the reading pose first, then swap
+              lf = Math.max(0, lf - step * 2.4);
+              if (lf <= 0.5) {
+                set = want;
+                lf = 0;
+              }
+            } else if (want !== null) {
+              // the right take: on to its peak, and a small nod while he holds it
+              const peak = set === 1 && hover.kind === "button" ? FACE1 : peakOf(set);
+              if (lf < peak - 0.01) lf = Math.min(peak, lf + step * 2.4);
+              else {
+                lf = peak + (Math.sin(performance.now() / 700) + 1) * 1.5;
+                if (glance) {
+                  glanceHold += dt;
+                  if (glanceHold > 900) {
+                    glance = false;
+                    nextGlance = 6000 + Math.random() * 4000;
+                  }
+                }
+              }
+            } else if (lf > IDLE_MAX) {
+              lf = Math.max(IDLE_MAX, lf - step * 1.8); // nothing wanted: back down to the reading pose
+            } else {
+              // at rest: he breathes, and every few seconds glances
               lf += dir * (dt / 1000) * 14;
               if (lf >= IDLE_MAX) dir = -1;
               else if (lf <= 0) dir = 1;
               nextGlance -= dt;
-              if (want === "card" || nextGlance <= 0) {
-                set = want === "card" ? effSet() : 1;
-                phase = "out";
-              }
-            } else if (phase === "out") {
-              lf = Math.min(POINT, lf + step * (want === "card" ? 2.4 : 1)); // a hover gets a quick answer
-              if (want === "card" && effSet() !== set && lf > 40) phase = "back";
-              else if (lf >= POINT) {
-                phase = "hold";
-                holdMs = 800;
-              }
-            } else if (phase === "hold") {
-              holdMs -= dt;
-              if ((want !== "card" && holdMs <= 0) || (want === "card" && effSet() !== set)) phase = "back";
-              else lf = POINT + (Math.sin(performance.now() / 700) + 1) * 2; // a small nod while he points
-            } else if (phase === "back") {
-              lf = Math.min(BACK_END, lf + step * (want === "card" ? 2.2 : 1));
-              if (want === "card" && lf < 66 && effSet() === set) phase = "out";
-              else if (lf >= BACK_END) {
-                lf = 0;
-                dir = 1;
-                phase = "idle";
-                nextGlance = 6000 + Math.random() * 4000;
-              }
-            } else if (phase === "toface") {
-              lf += Math.sign(faceOf() - lf) * Math.min(Math.abs(faceOf() - lf), step * 1.5);
-              if (Math.abs(faceOf() - lf) < 0.5) phase = "face";
-            } else if (phase === "face") {
-              lf = faceOf() + (Math.sin(performance.now() / 600) + 1) * 1.2;
-              if (want !== "button") phase = want === "card" ? "out" : "rewind";
-            } else {
-              lf = Math.max(0, lf - step * 1.5);
-              if (want === "card") phase = "out";
-              else if (lf <= 0) {
-                dir = 1;
-                phase = "idle";
-                nextGlance = 6000 + Math.random() * 4000;
+              if (nextGlance <= 0) {
+                glance = true;
+                glanceHold = 0;
               }
             }
             draw(lf);
