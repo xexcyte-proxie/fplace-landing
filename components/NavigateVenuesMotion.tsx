@@ -320,10 +320,12 @@ export default function NavigateVenuesMotion() {
               nextGlance = 3500;
               if (!downRequested) {
                 downRequested = true;
-                // the two extra takes (about 3.8 MB, ~120 MB once decoded) are skipped on weak machines and slow or data-saving connections
-                const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean; effectiveType?: string } };
+                // the two extra takes (about 2.7 MB, ~120 MB once decoded) are skipped only on weak machines and when the
+                // visitor turned on data saving. NOT on "effectiveType": Chrome often reports 3g or 2g on a perfectly
+                // good connection, which made the pointing fall back to the level take on the live site.
+                const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
                 const weak = (nav.deviceMemory ?? 8) < 4 || (nav.hardwareConcurrency ?? 8) < 4;
-                const slow = nav.connection?.saveData === true || /(^|-)2g$|3g/.test(nav.connection?.effectiveType ?? "");
+                const slow = nav.connection?.saveData === true;
                 if (!weak && !slow) void loadDown?.().then(() => loadThumbs?.());
               }
             }
