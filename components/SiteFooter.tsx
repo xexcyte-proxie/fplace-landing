@@ -6,30 +6,7 @@ import { useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { getFooterLinks, type SitePage } from "./siteNavigation";
 import { isValidEmail } from "../lib/validation";
 import { trackEvent } from "../lib/analytics";
-
-const socialLinks = [
-  {
-    label: "Instagram",
-    href: "https://www.instagram.com/getfplaces?fqnt=dmxtazk5bjR3NHB4",
-    icon: "/icons/instagram.svg",
-    width: 16,
-    height: 16,
-  },
-  {
-    label: "LinkedIn",
-    href: "https://www.linkedin.com/company/fplaces/",
-    icon: "/icons/linkedin.svg",
-    width: 16,
-    height: 15,
-  },
-  {
-    label: "TikTok",
-    href: "https://www.tiktok.com/@getfplaces",
-    icon: "/icons/tiktok.svg",
-    width: 17,
-    height: 17,
-  },
-];
+import { socialLinks } from "../lib/socialLinks";
 
 const footerCopy = {
   tagline: "Find places. Find people. Find your way",
@@ -81,7 +58,7 @@ function SocialLinks() {
         <li key={link.label}>
           <a href={link.href} aria-label={link.label} target="_blank" rel="noreferrer">
             <Image
-              src={link.icon}
+              src={`/icons/${link.icon}.svg`}
               alt=""
               width={link.width}
               height={link.height}

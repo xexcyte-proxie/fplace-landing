@@ -7,6 +7,7 @@ import SiteFooter from "../../components/SiteFooter";
 import ScrollReveal from "../../components/ScrollReveal";
 import SiteNavbar from "../../components/SiteNavbar";
 import { trackEvent } from "../../lib/analytics";
+import { socialLinks } from "../../lib/socialLinks";
 import { validateContact, type ContactField, type FieldErrors } from "../../lib/validation";
 
 type VenueType = {
@@ -96,24 +97,6 @@ const steps = [
     title: "You go live",
     description:
       "Visitors start navigating right away, straight from their browser.",
-  },
-];
-
-const socialLinks = [
-  {
-    label: "Instagram",
-    href: "https://www.instagram.com/",
-    iconClass: "vn-social-instagram",
-  },
-  {
-    label: "LinkedIn",
-    href: "https://www.linkedin.com/",
-    iconClass: "vn-social-linkedin",
-  },
-  {
-    label: "X",
-    href: "https://x.com/",
-    iconClass: "vn-social-x",
   },
 ];
 
@@ -553,7 +536,7 @@ export default function VenuesPage() {
                     rel="noreferrer"
                   >
                     <span
-                      className={`vn-social-icon ${link.iconClass}`}
+                      className={`vn-social-icon vn-social-${link.icon}`}
                       aria-hidden="true"
                     />
                   </a>

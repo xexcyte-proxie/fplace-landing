@@ -9133,3 +9133,14 @@ html.lenis-on [data-lenis-prevent] {
     transition: none;
   }
 }
+
+/* SOCIAL LINKS: shared list (lib/socialLinks.ts), contact-section icons for TikTok and Facebook */
+.vn-social-tiktok {
+  -webkit-mask-image: url("/icons/tiktok.svg");
+  mask-image: url("/icons/tiktok.svg");
+}
+
+.vn-social-facebook {
+  -webkit-mask-image: url("/icons/facebook.svg");
+  mask-image: url("/icons/facebook.svg");
+}
