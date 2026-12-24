@@ -4,7 +4,7 @@ export type SocialLink = {
   label: string;
   href: string;
   /** file name in /public/icons (footer) and the CSS class suffix (contact section) */
-  icon: "instagram" | "linkedin" | "tiktok" | "facebook";
+  icon: "instagram" | "facebook" | "tiktok" | "x" | "linkedin";
   width: number;
   height: number;
 };
@@ -18,11 +18,11 @@ const allSocialLinks: SocialLink[] = [
     height: 16,
   },
   {
-    label: "LinkedIn",
-    href: "https://www.linkedin.com/company/fplaces/",
-    icon: "linkedin",
-    width: 16,
-    height: 15,
+    label: "Facebook",
+    href: "https://www.facebook.com/share/1AEgMmdQop/",
+    icon: "facebook",
+    width: 17,
+    height: 17,
   },
   {
     label: "TikTok",
@@ -32,11 +32,18 @@ const allSocialLinks: SocialLink[] = [
     height: 17,
   },
   {
-    label: "Facebook",
-    href: "https://www.facebook.com/share/1AEgMmdQop/",
-    icon: "facebook",
+    label: "X",
+    href: "https://x.com/getfplaces",
+    icon: "x",
     width: 17,
     height: 17,
+  },
+  {
+    label: "LinkedIn",
+    href: "https://www.linkedin.com/company/fplaces/",
+    icon: "linkedin",
+    width: 16,
+    height: 15,
   },
 ];
 
