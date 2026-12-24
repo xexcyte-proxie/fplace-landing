@@ -364,9 +364,9 @@ export default function Home() {
             <figure className="fv-photo fv-photo-station fv-reveal">
               <Image
                 className="fv-photo-image reveal-image"
-                src="/img/for-venues-mall.webp"
+                src="/img/for-venues-station.webp"
                 quality={90}
-                alt="Shoppers walking through a busy mall"
+                alt="Commuters walking through a busy train station"
                 width={1050}
                 height={730}
                 sizes="(max-width: 1024px) calc(100vw - 40px), 525px"

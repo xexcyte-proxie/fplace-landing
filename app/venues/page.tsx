@@ -42,7 +42,7 @@ const venueTypes: VenueType[] = [
     title: "Shopping malls",
     description:
       "No more wandering floor to floor. Shoppers find the store they want fast, even at the busiest times",
-    image: "Shopping mall 2.webp",
+    image: "for-venues-mall.webp",
     alt: "Visitors in a shopping mall",
   },
   {
